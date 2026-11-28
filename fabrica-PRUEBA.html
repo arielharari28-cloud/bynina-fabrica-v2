@@ -20040,6 +20040,8 @@ const COSTEO_GASTOS_GENERALES_MINISUR=[
   {nombre:'Digitalización',monto:52500},
   {nombre:'Muestras',monto:320000},
   {nombre:'Fletes',monto:45600},
+  // Ariel (28/11): tela de las muestras = sobrante del rollo de Lino Cartagena (67 m) después de los cortes 173, 175, 171 y 177: 17,72 m × $4.994
+  {nombre:'Tela muestras (Lino Cartagena 17,72 m)',monto:88494},
 ];
 function costeoGGMinisurTotal(){ return COSTEO_GASTOS_GENERALES_MINISUR.reduce((s,g)=>s+g.monto,0); }
 // Prendas cortadas de un corte, sin pasar por el cálculo de costos (evita recursión).

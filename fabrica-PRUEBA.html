@@ -6602,9 +6602,9 @@ function utAvioDetalleHtml(pend,secId,itemId){
     const extra=[av.proveedor||'',av.tenido?'con teñido':''].filter(Boolean).join(' · ');
     // Fechas que el proveedor no cumplió (quedan guardadas al reprogramar, no se pisan).
     const inc=Object.values(av.fechas_incumplidas||{}).filter(x=>x&&x.fecha).sort((a,b)=>(a.ts||0)-(b.ts||0));
-    const incHtml=inc.length?`<div style="margin-top:3px;padding:3px 6px;background:#fee2e2;border-radius:6px;color:#991b1b;font-size:10px;line-height:1.35">No cumplió: ${inc.map(x=>`<s>${utDiaFecha(utIsoTs(x.fecha))}</s>${x.estimada?' (estimada)':''}`).join(', ')}${(()=>{const u=inc[inc.length-1];return u.ts?`<br>Reprogramado${u.por?' por '+utEsc(USER_DISPLAY[u.por]||u.por):''} el ${utDiaFecha(u.ts)}`:'';})()}</div>`:'';
-    const puedeRep=atrasado&&secId&&itemId&&av._id&&puedeReprogramarAvio();
-    const repHtml=puedeRep?`<label onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:4px;margin-top:3px;font-size:10px;color:var(--text2)">Nueva fecha <input class="ut-in falta" type="date" onclick="event.stopPropagation()" onchange="reprogramarAvioFecha('${secId}','${itemId}','${av._id}',this.value)" style="font-size:10.5px"></label>`:'';
+    const incHtml=inc.length?`<div style="margin-top:3px;padding:3px 6px;background:#fee2e2;border-radius:6px;color:#991b1b;font-size:10px;line-height:1.35">${avioIncumplidasTxt(inc)}${(()=>{const u=inc[inc.length-1];return u.ts?`<br>Reprogramado${u.por?' por '+utEsc(USER_DISPLAY[u.por]||u.por):''} el ${utDiaFecha(u.ts)}`:'';})()}</div>`:'';
+    const puedeRep=!!av.fecha_pedido&&!av.recibido&&secId&&itemId&&av._id&&puedeReprogramarAvio();
+    const repHtml=puedeRep?`<label onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:4px;margin-top:3px;font-size:10px;color:var(--text2)">📅 ${atrasado?'Nueva fecha':'Cambiar fecha'} <input class="ut-in falta" type="date" onclick="event.stopPropagation()" onchange="reprogramarAvioFecha('${secId}','${itemId}','${av._id}',this.value)" style="font-size:10.5px"></label>`:'';
     return `<div style="display:flex;align-items:flex-start;gap:5px;margin-top:4px;font-size:11px;line-height:1.3;text-align:left">
       <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0;margin-top:4px"></span>
       <span><span style="color:var(--text)">${utEsc(av.nombre||'(sin nombre)')}</span> <span style="color:${col};${bold?'font-weight:700':''}">${txt}</span>${incHtml}${repHtml}${extra?`<br><span style="color:var(--text3);font-size:10px">${utEsc(extra)}</span>`:''}</span>
@@ -6657,6 +6657,23 @@ function avioFechaVigenteIso(av){
   if(av.fecha_llegada) return {fecha:av.fecha_llegada,estimada:false};
   const pedTs=av.fecha_pedido?logiParseFechaEntregado(av.fecha_pedido):0;
   return pedTs?{fecha:isoFechaLocal(sumarDiasHabiles(pedTs,av.tenido?7:2)),estimada:true}:null;
+}
+// Fechas anteriores de un avío: "No cumplió" si se reprogramó con la fecha ya vencida; "Fecha anterior" si se cambió antes.
+function avioIncumplidasTxt(inc){
+  const venc=inc.filter(x=>x.ts&&x.fecha<isoFechaLocal(x.ts)), ant=inc.filter(x=>!(x.ts&&x.fecha<isoFechaLocal(x.ts)));
+  const lista=l=>l.map(x=>`<s>${utDiaFecha(utIsoTs(x.fecha))}</s>${x.estimada?' (estimada)':''}`).join(', ');
+  return [venc.length?'No cumplió: '+lista(venc):'',ant.length?(ant.length>1?'Fechas anteriores: ':'Fecha anterior: ')+lista(ant):''].filter(Boolean).join('<br>');
+}
+// Botón chico "📅 Fecha" para cambiar la llegada de un avío pendiente desde la ficha completa.
+function avioBtnFechaHtml(secId,itemId,aid,a){
+  if(!a||a.recibido||!a.fecha_pedido||!puedeReprogramarAvio()) return '';
+  return `<label class="btn-sm" onclick="event.stopPropagation()" style="padding:2px 8px;position:relative;cursor:pointer;color:#416096;border-color:#416096">📅 Fecha<input type="date" onclick="event.stopPropagation()" onchange="reprogramarAvioFecha('${secId}','${itemId}','${aid}',this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%"></label>`;
+}
+function avioLlegaTxt(a){
+  if(!a||a.recibido||!a.fecha_pedido) return '';
+  const v=avioFechaVigenteIso(a); if(!v) return '';
+  const inc=Object.values(a.fechas_incumplidas||{}).filter(x=>x&&x.fecha);
+  return ` <small style="color:var(--text3)">· llega ${v.estimada?'~':''}${fmtIsoCorta(v.fecha)}${inc.length?` (antes ${inc.map(x=>fmtIsoCorta(x.fecha)).join(', ')})`:''}</small>`;
 }
 function guardarFechaIncumplidaAvio(secId,itemId,avioId,av){
   const vig=avioFechaVigenteIso(av); if(!vig) return;
@@ -14158,8 +14175,8 @@ function fichaCorteSeccionesHtml(secId,itemId,item,sec){
   const avs=Object.entries(item.avios||{}).filter(([,a])=>a&&a.nombre), avPend=avs.filter(([,a])=>!a.recibido);
   const puedeAv=['ariel','peque','noelia'].includes(quienSoy());
   const avCuerpo=avs.map(([aid,a])=>fila(e(a.nombre)+(a.proveedor?` <small style="color:var(--text3)">· ${e(a.proveedor)}</small>`:''),
-    a.recibido?'<span style="color:#27500a">Recibido ✓</span>':a.fecha_pedido?`<span style="color:#c08a2b">Pedido ${e(a.fecha_pedido)}</span>`:'<span style="color:#9B5C6B">Sin pedir</span>',
-    puedeAv?(a.recibido?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();desmarcarRecibido('${secId}','${itemId}','${aid}')">↩</button>`:a.fecha_pedido?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarRecibido('${secId}','${itemId}','${aid}')">Recibido</button>`:`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarAvioPedidoHoy('${secId}','${itemId}','${aid}')">Pedido hoy</button>`):'')).join('');
+    a.recibido?'<span style="color:#27500a">Recibido ✓</span>':a.fecha_pedido?`<span style="color:#c08a2b">Pedido ${e(a.fecha_pedido)}</span>${avioLlegaTxt(a)}`:'<span style="color:#9B5C6B">Sin pedir</span>',
+    avioBtnFechaHtml(secId,itemId,aid,a)+(puedeAv?(a.recibido?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();desmarcarRecibido('${secId}','${itemId}','${aid}')">↩</button>`:a.fecha_pedido?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarRecibido('${secId}','${itemId}','${aid}')">Recibido</button>`:`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarAvioPedidoHoy('${secId}','${itemId}','${aid}')">Pedido hoy</button>`):''))).join('');
   let sinAvio='';
   if(['s4','s5'].includes(secId)&&avPend.length){
     if(item.pedido_sin_avio) sinAvio=`<div style="font-size:12px;margin-top:8px;padding:6px 10px;background:#fff7e6;border-radius:8px">🔔 ${e(USER_DISPLAY[item.pedido_sin_avio.por]||item.pedido_sin_avio.por||'')} pidió sacar a taller sin avío ${(yo2==='ariel'||yo2==='stef')?`<button class="btn-sm" style="padding:2px 8px;margin-left:6px" onclick="event.stopPropagation();autorizarSacarSinAvio('${secId}','${itemId}')">✅ Autorizar</button><button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();rechazarSinAvio('${secId}','${itemId}')">✕ Rechazar</button>`:''}</div>`;
@@ -14353,8 +14370,8 @@ function fichaMuestraHtml(secId,itemId,item,sec){
   // Avíos
   let av='', avRes='';
   const filaAv=([aid,a])=>fila(e(a.nombre)+(a.tenido?' <small style="color:#7c3aed">🎨 teñido</small>':'')+(a.proveedor?` <small style="color:var(--text3)">· ${e(a.proveedor)}</small>`:''),
-    a.recibido?'<span style="color:#27500a">Recibido ✓</span>':a.fecha_pedido?`<span style="color:#c08a2b">Pedido ${e(a.fecha_pedido)}</span>`:'<span style="color:#9B5C6B">Sin pedir</span>',
-    (!a.recibido&&!a.fecha_pedido&&canPedirAv?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarAvioPedidoHoy('${secId}','${itemId}','${aid}')">Pedido hoy</button>`:'')
+    a.recibido?'<span style="color:#27500a">Recibido ✓</span>':a.fecha_pedido?`<span style="color:#c08a2b">Pedido ${e(a.fecha_pedido)}</span>${avioLlegaTxt(a)}`:'<span style="color:#9B5C6B">Sin pedir</span>',
+    avioBtnFechaHtml(secId,itemId,aid,a)+(!a.recibido&&!a.fecha_pedido&&canPedirAv?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarAvioPedidoHoy('${secId}','${itemId}','${aid}')">Pedido hoy</button>`:'')
     +(!a.recibido&&a.fecha_pedido&&canPedirAv?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();desmarcarAvioPedido('${secId}','${itemId}','${aid}')">↩ pedido</button>`:'')
     +(canRecibirAv?(a.recibido?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();desmarcarRecibido('${secId}','${itemId}','${aid}')">↩</button>`:`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarRecibido('${secId}','${itemId}','${aid}')">Recibido</button>`):''));
   const llevaFn={muestra_cort:'setLlevaAvios',muestra_lista:'setLlevaAviosLista',muestra_prep:'setLlevaAviosLista'}[tipo];

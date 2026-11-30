@@ -20009,7 +20009,11 @@ function logiGridConfirmar(){
 
 // TABS
 // ---- COSTEO: tablero automático que se alimenta al marcar cada corte como realizado ----
-function numAr2(v){ const n=parseFloat(String(v||'').replace(',','.')); return isNaN(n)?0:n; }
+// Nov 2026: tolera "$65.12", "65,12 el metro" o "$4.500" (con $ y punto de miles). Antes "$65.12" daba 0
+// y el avío seguía figurando "sin precio" aunque Peque lo hubiera cargado.
+function numAr2(v){ let s=String(v==null?'':v).trim(); const peso=s.includes('$'); s=s.replace(/[^\d,.\-]/g,'');
+  if(peso&&/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s=s.replace(/\./g,'');
+  const n=parseFloat(s.replace(',','.')); return isNaN(n)?0:n; }
 const COSTEO_OTROS_CAMPOS=[
   {key:'gastos_fabrica',label:'Gastos de Fábrica'},
   {key:'costo_taller',label:'Costo de Taller'},

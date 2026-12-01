@@ -16525,6 +16525,7 @@ let logiNotaPendiente = null;
 // "Entregas del taller" en Fábrica/Talleres siempre está al día, lo abra o no Emir.
 db.ref('fabrica_v5/logistica/items').on('value', snap=>{
   logiItemsData = snap.val() || {};
+  try{ logiDivRefrescarGrande(); }catch(e){}
   try{ rdBadge(); rdRefrescar(); }catch(e){}
   cmpIntentarLimpieza();
   logiBackfillFechaEntrega();
@@ -19589,6 +19590,24 @@ function logiDivDetalleTexto(it){
   const cel=logiDivCeldas(it), d=it.division_detalle||{};
   return cel.colores.map(c=>{ const partes=cel.talles.map(t=>{ const n=logiDivAvCelda(cel,d,logiDivKey(c,t)); return n?`${t} ${n}`:''; }).filter(Boolean); return partes.length?`${c}: ${partes.join(' · ')}`:''; }).filter(Boolean);
 }
+let logiDivGrandeId=null;
+function logiDivAbrirGrande(id){
+  logiDivGrandeId=id;
+  let ov=document.getElementById('logi-div-grande');
+  if(!ov){ ov=document.createElement('div'); ov.id='logi-div-grande'; ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px'; ov.onclick=e=>{ if(e.target===ov) logiDivCerrarGrande(); }; document.body.appendChild(ov); }
+  ov.style.display='flex'; logiDivRefrescarGrande();
+}
+function logiDivCerrarGrande(){ logiDivGrandeId=null; const ov=document.getElementById('logi-div-grande'); if(ov){ ov.style.display='none'; ov.innerHTML=''; } }
+function logiDivRefrescarGrande(){
+  const ov=document.getElementById('logi-div-grande'); if(!ov||!logiDivGrandeId) return;
+  const it=logiItemsData[logiDivGrandeId]; if(!it){ logiDivCerrarGrande(); return; }
+  const foco=document.activeElement&&ov.contains(document.activeElement)?document.activeElement.getAttribute('onchange'):null;
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:20px 22px;max-width:1200px;width:100%;font-family:Inter,sans-serif">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><div style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px">${utEsc(it.code||'')} ${utEsc(it.nombre||it.name||'')}</div><button class="btn-sm" style="border-radius:40px" onclick="logiDivCerrarGrande()">✕ Cerrar</button></div>
+    <div style="font-size:14px">${logiDivisionHtml(logiDivGrandeId,it)}</div></div>`;
+  if(foco){ const el=[...ov.querySelectorAll('input')].find(x=>x.getAttribute('onchange')===foco); if(el) el.focus(); }
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&logiDivGrandeId) logiDivCerrarGrande(); });
 function logiDivisionHtml(id,it){
   const cel=logiDivCeldas(it), {m,colores,talles}=cel, d=it.division_detalle||{}, t=logiDivTotales(it), e=utEsc;
   if(it.division_confirmada){
@@ -19613,7 +19632,7 @@ function logiDivisionHtml(id,it){
     return `<tr style="border-top:1px solid var(--border)"><td style="padding:4px 6px 4px 0;white-space:nowrap"><div style="display:flex;gap:5px;align-items:center"><input type="number" min="0" placeholder="todo" title="OK por talle en ${e(c)}" style="${inp};border:1px dashed #416096;width:50px" onchange="if(this.value!=='')logiDivAplicarColor('${id}','${esc(c)}',this.value)"><span style="font-size:12px">${e(c)}</span></div></td>${celdas}<td style="text-align:right;font-weight:600;font-size:12px;padding-left:6px">${tot}</td></tr>`;
   }).join('');
   return `<div class="logi-fecha" onclick="event.stopPropagation()" style="margin-top:6px;display:block">
-    <div style="margin-bottom:4px">📦 Cargá cuántas <b>OK</b> van a <b>Avellaneda</b> · el detalle va siempre al local · el resto queda en depósito</div>
+    ${logiDivGrandeId===id?'':`<button class="btn-sm" style="float:right;background:#416096;color:#fff;border-color:#416096;border-radius:40px" onclick="logiDivAbrirGrande('${id}')">⤢ Abrir grande</button>`}<div style="margin-bottom:4px">📦 Cargá cuántas <b>OK</b> van a <b>Avellaneda</b> · el detalle va siempre al local · el resto queda en depósito</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:6px">Total <b>${t.pool}</b><span>${okB(t.ok).replace('display:block','display:inline-block')}</span><span>${detB(t.det).replace('display:block','display:inline-block')}</span></div>
     <div style="overflow-x:auto"><table style="border-collapse:collapse"><tr><th style="text-align:left;padding:3px 0"><input type="number" min="0" placeholder="todo" title="OK en todos los casilleros" style="${inp};border:1px dashed #416096;width:50px" onchange="if(this.value!=='')logiDivAplicarTodo('${id}',this.value)"></th>${head}<th style="font-size:11px;color:var(--text2);text-align:right;padding-left:6px">Avell.</th></tr>${filas}</table></div>
     <div style="font-size:11px;color:var(--text3);margin-top:4px">Casillero de arriba = ese talle en todos los colores · de la izquierda = ese color en todos los talles · esquina = todo. Nunca pasa de las OK que hay.</div>

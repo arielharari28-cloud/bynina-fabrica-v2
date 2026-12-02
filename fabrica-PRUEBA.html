@@ -21905,7 +21905,7 @@ const DROP_EDITORES=['ariel','noelia','caro'];
 let dropDias=20, dropOrigen='todo', dropFiltro='todos', dropBuscar='';
 let dropData={sel:{},looks:{}}, dropLookActual=null, dropPicked=null;
 let dropStockOpen=false, dropStockBuscar='', dropStockData=null, dropStockAct='', dropStockCargando=false;
-let dropVerFotografiados=false, dropSemanasAbiertas={};
+let dropVerFotografiados=false, dropSemanasAbiertas={}, dropFuente='stock';
 db.ref('fabrica_v5/drop').on('value',snap=>{
   const v=snap.val()||{};
   dropData={sel:v.sel||{},looks:v.looks||{}};
@@ -21935,14 +21935,14 @@ function dropFotosFabrica(){
   return m;
 }
 // Una tarjeta por artículo (código) con todo lo que entró a Logística en la ventana elegida.
-function dropArticulos(){
-  const lim=Date.now()-dropDias*86400000;
+function dropArticulos(dias){
+  const lim=dias===0?0:Date.now()-(dias||dropDias)*86400000;
   const fotos=dropFotosFabrica();
   const map={};
   Object.entries(logiItemsData||{}).forEach(([id,it])=>{
     if(!it||!(it.code||it.name)) return;
     try{ if(logiEsMinisur(it)) return; }catch(e){}
-    const ts=listaEntFechaTs(it); if(!ts||ts<lim) return;
+    const ts=listaEntFechaTs(it)||0; if(lim&&(!ts||ts<lim)) return;
     const code=String(it.code||it.name).trim(), k=code.toUpperCase();
     const a=map[k]||(map[k]={code,name:'',foto:'',ts:0,ult:null,entregas:[],origen:{},proveedor:'',cortes:{}});
     if(!a.name&&it.name) a.name=it.name;
@@ -21990,7 +21990,7 @@ function dropLookActivo(){
 }
 function dropPiezasEnLooks(){
   const s={};
-  Object.values(dropData.looks||{}).forEach(l=>{ if(l.fotografiado) return; Object.values(l.piezas||{}).forEach(p=>{ if(p&&p.tipo!=='stock') s[dropKey(p.code,p.color)]=(s[dropKey(p.code,p.color)]||0)+1; }); });
+  Object.values(dropData.looks||{}).forEach(l=>{ if(l.fotografiado) return; Object.values(l.piezas||{}).forEach(p=>{ if(p&&p.tipo==='drop') s[dropKey(p.code,p.color)]=(s[dropKey(p.code,p.color)]||0)+1; }); });
   return s;
 }
 
@@ -22066,15 +22066,15 @@ function renderDrop(){
   // ---- Looks ----
   const looks=dropLooksOrdenados(), abiertos=looks.filter(([,l])=>!l.fotografiado), fotog=looks.filter(([,l])=>l.fotografiado);
   h+=`<div class="dr-sec"><span><b>Looks</b> · ${abiertos.length} por fotografiar${fotog.length?' · '+fotog.length+' fotografiado'+(fotog.length!==1?'s':''):''}</span><span class="dr-acc">
-    ${puede?`<button class="dr-btn" onclick="dropStockOpen=!dropStockOpen;if(dropStockOpen)dropCargarStock();renderDrop()">+ Prenda de stock</button><button class="dr-btn" onclick="dropNuevoLook()">+ Nuevo look</button>`:''}
+    ${puede?`<button class="dr-btn" onclick="dropStockOpen=!dropStockOpen;if(dropStockOpen&&dropFuente==='stock')dropCargarStock();renderDrop()">+ Prenda de stock / anterior</button><button class="dr-btn" onclick="dropNuevoLook()">+ Nuevo look</button>`:''}
     <button class="dr-btn" onclick="dropListaSesion()">🖨 Lista de la sesión</button></span></div>`;
   if(dropStockOpen&&puede) h+=dropStockHtml(act,actN);
   const lookCard=([id,l])=>{
     const pz=Object.entries(l.piezas||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
     return `<div class="dr-look${id===act?' act':''}${l.fotografiado?' fot':''}" onclick="${l.fotografiado?'':`dropLookActual='${id}';renderDrop()`}">
       <div class="dr-look-h">${puede&&!l.fotografiado?`<input class="dr-look-n" value="${dropEsc(l.n||'Look')}" onclick="event.stopPropagation()" onchange="dropRenombrar('${id}',this.value)">`:`<b>${dropEsc(l.n||'Look')}</b>`}<span class="dr-sub">${pz.length} prenda${pz.length!==1?'s':''}</span></div>
-      <div class="dr-look-fotos">${pz.length?pz.map(([,p])=>`<div class="dr-lf${p.tipo==='stock'?' stk':''}">${p.foto?`<img src="${dropEsc(p.foto)}" loading="lazy" alt="">`:dropDot(p.color)}</div>`).join(''):`<div class="dr-sub">${id===act?'Vacío — tocá prendas de Elegidos o sumá de stock':'Vacío'}</div>`}</div>
-      ${pz.map(([pid,p])=>`<div class="dr-lp">${dropDot(p.color)}<span><b>${dropEsc(p.code||'')}</b> ${dropEsc(p.name||'')} · ${dropEsc(p.color||'')}${p.tipo==='stock'?' <span class="dr-tag-stk">stock</span>':''}</span>${puede&&!l.fotografiado?`<span class="dr-x" onclick="event.stopPropagation();dropQuitarPieza('${id}','${pid}')">×</span>`:''}</div>`).join('')}
+      <div class="dr-look-fotos">${pz.length?pz.map(([,p])=>`<div class="dr-lf${p.tipo==='stock'||p.tipo==='anterior'?' stk':''}">${p.foto?`<img src="${dropEsc(p.foto)}" loading="lazy" alt="">`:dropDot(p.color)}</div>`).join(''):`<div class="dr-sub">${id===act?'Vacío — tocá prendas de Elegidos o sumá de stock':'Vacío'}</div>`}</div>
+      ${pz.map(([pid,p])=>`<div class="dr-lp">${dropDot(p.color)}<span><b>${dropEsc(p.code||'')}</b> ${dropEsc(p.name||'')} · ${dropEsc(p.color||'')}${p.tipo==='stock'?' <span class="dr-tag-stk">stock</span>':p.tipo==='anterior'?' <span class="dr-tag-stk">anterior</span>':''}</span>${puede&&!l.fotografiado?`<span class="dr-x" onclick="event.stopPropagation();dropQuitarPieza('${id}','${pid}')">×</span>`:''}</div>`).join('')}
       ${puede?`<div class="dr-look-acc"><button class="dr-btn-sm" onclick="event.stopPropagation();dropFotografiado('${id}',${!l.fotografiado})">${l.fotografiado?'↩ Volver a por fotografiar':'✓ Fotografiado'}</button><button class="dr-btn-sm del" onclick="event.stopPropagation();dropBorrarLook('${id}')">Borrar</button></div>`:''}
     </div>`;
   };
@@ -22102,7 +22102,7 @@ function dropQuitarSel(k){
   const upd={[`fabrica_v5/drop/sel/${k}`]:null};
   // Si estaba en looks todavía no fotografiados, sale también de ahí
   if(s) Object.entries(dropData.looks||{}).forEach(([lid,l])=>{ if(l.fotografiado) return;
-    Object.entries(l.piezas||{}).forEach(([pid,p])=>{ if(p&&p.tipo!=='stock'&&dropKey(p.code,p.color)===k) upd[`fabrica_v5/drop/looks/${lid}/piezas/${pid}`]=null; }); });
+    Object.entries(l.piezas||{}).forEach(([pid,p])=>{ if(p&&p.tipo==='drop'&&dropKey(p.code,p.color)===k) upd[`fabrica_v5/drop/looks/${lid}/piezas/${pid}`]=null; }); });
   if(dropPicked===k) dropPicked=null;
   db.ref().update(upd);
 }
@@ -22167,7 +22167,9 @@ function dropStockHace(iso){
   return h<1?'actualizado hace menos de 1 h':`actualizado hace ${h} h`;
 }
 function dropStockHtml(act,actN){
-  let h=`<div class="dr-stk"><div class="dr-stk-h"><input type="text" id="drop-stock-buscar" class="dr-input" style="flex:1" placeholder="Buscar en stock por código o nombre" value="${dropEsc(dropStockBuscar)}" oninput="dropStockBuscar=this.value;renderDrop()"><span class="dr-sub">Tienda Nube${dropStockAct?' · '+dropStockHace(dropStockAct):''}</span><button class="dr-btn-sm" onclick="dropStockOpen=false;renderDrop()">Cerrar</button></div>`;
+  const viejas=dropFuente==='viejas';
+  let h=`<div class="dr-stk"><div class="dr-stk-h"><button class="dr-chip${!viejas?' on':''}" onclick="dropFuente='stock';dropCargarStock();renderDrop()">Stock Tienda Nube</button><button class="dr-chip${viejas?' on':''}" onclick="dropFuente='viejas';renderDrop()">Anteriores (Logística)</button><input type="text" id="drop-stock-buscar" class="dr-input" style="flex:1" placeholder="${viejas?'Buscar prendas anteriores por código o nombre':'Buscar en stock por código o nombre'}" value="${dropEsc(dropStockBuscar)}" oninput="dropStockBuscar=this.value;renderDrop()"><span class="dr-sub">${viejas?'Todo lo que pasó por Logística':'Tienda Nube'+(dropStockAct?' · '+dropStockHace(dropStockAct):'')}</span><button class="dr-btn-sm" onclick="dropStockOpen=false;renderDrop()">Cerrar</button></div>`;
+  if(viejas) return h+dropViejasHtml(act,actN)+`</div>`;
   if(dropStockCargando||!dropStockData) return h+`<div class="dr-sub" style="padding:8px 0">Cargando stock…</div></div>`;
   const q=dropStockBuscar.trim().toLowerCase();
   if(q.length<2) return h+`<div class="dr-sub" style="padding:8px 0">Escribí al menos 2 letras. Se suma al ${act?dropEsc(actN):'look nuevo'}.</div></div>`;
@@ -22181,6 +22183,21 @@ function dropStockHtml(act,actN){
     return `<div class="dr-stk-row"><div class="dr-stk-img">${p.imagen?`<img src="${dropEsc(p.imagen)}" loading="lazy" alt="">`:''}</div><div style="flex:1;min-width:0"><div class="dr-nom">${code?`<b>${dropEsc(code)}</b> · `:''}${dropEsc(p.producto)}</div><div class="dr-cols">${cols}</div></div></div>`;
   }).join('');
   return h+`<div class="dr-sub" style="margin-top:6px">Tocá un color para sumarlo al ${act?dropEsc(actN):'look nuevo'}.</div></div>`;
+}
+// Prendas anteriores: cualquier artículo de By Nina que pasó por Logística, sin límite de fecha.
+let dropViejasCache=null;
+function dropViejasHtml(act,actN){
+  const q=dropStockBuscar.trim().toLowerCase();
+  if(q.length<2) return `<div class="dr-sub" style="padding:8px 0">Escribí al menos 2 letras. Se suma al ${act?dropEsc(actN):'look nuevo'}.</div>`;
+  dropViejasCache=dropArticulos(0);
+  const res=dropViejasCache.map((a,i)=>({a,i})).filter(({a})=>[a.code,a.name,a.proveedor].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,25);
+  if(!res.length) return `<div class="dr-sub" style="padding:8px 0">Sin resultados.</div>`;
+  return res.map(({a,i})=>`<div class="dr-stk-row"><div class="dr-stk-img">${a.foto?`<img src="${dropEsc(a.foto)}" loading="lazy" alt="">`:''}</div><div style="flex:1;min-width:0"><div class="dr-nom"><b>${dropEsc(a.code)}</b> · ${dropEsc(a.name)}</div><div class="dr-sub">Última entrega ${a.ts?dropFechaDia(a.ts)+'/'+String(new Date(a.ts).getFullYear()).slice(2):'—'}${a.esProv&&a.proveedor?' · '+dropEsc(a.proveedor):''}</div><div class="dr-cols">${a.colores.map(([c])=>`<button class="dr-sw" onclick="dropSumarVieja(${i},'${dropJs(c)}')">${dropDot(c)}${dropEsc(c)}</button>`).join('')||'<span class="dr-sub">Sin colores cargados</span>'}</div></div></div>`).join('')
+    +`<div class="dr-sub" style="margin-top:6px">Tocá un color para sumarlo al ${act?dropEsc(actN):'look nuevo'}.</div>`;
+}
+function dropSumarVieja(i,color){
+  const a=dropViejasCache&&dropViejasCache[i]; if(!a) return;
+  dropAgregarPieza({tipo:'anterior',code:a.code,name:a.name||'',color,foto:a.foto||''});
 }
 function dropSumarStock(idx,color){
   const p=dropStockData&&dropStockData[idx]; if(!p) return;
@@ -22214,10 +22231,10 @@ function dropListaSesion(){
   <div class="bar"><button onclick="window.print()">Imprimir / guardar PDF</button></div>
   <h1>BY NINA · Sesión de fotos</h1><div class="sub">${hoy.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})} · ${looks.length} look${looks.length!==1?'s':''} · ${separar.length} prendas</div>
   ${looks.map(([,l])=>{ const pz=Object.values(l.piezas||{}).sort((a,b)=>(a.ts||0)-(b.ts||0));
-    return `<div class="look"><h2>${e(l.n||'Look')}</h2><div class="pz">${pz.map(p=>`<div class="p"><div class="f">${p.foto?`<img src="${e(p.foto)}">`:''}</div><div class="t"><b>${e(p.code||'')}</b> ${e(p.name||'')}<br>${e(p.color||'')}${p.tipo==='stock'?' <span class="stk">stock</span>':''}</div></div>`).join('')||'<span class="sub">Sin prendas</span>'}</div></div>`; }).join('')}
+    return `<div class="look"><h2>${e(l.n||'Look')}</h2><div class="pz">${pz.map(p=>`<div class="p"><div class="f">${p.foto?`<img src="${e(p.foto)}">`:''}</div><div class="t"><b>${e(p.code||'')}</b> ${e(p.name||'')}<br>${e(p.color||'')}${p.tipo==='stock'?' <span class="stk">stock</span>':p.tipo==='anterior'?' <span class="stk">anterior</span>':''}</div></div>`).join('')||'<span class="sub">Sin prendas</span>'}</div></div>`; }).join('')}
   <h3>Prendas a separar</h3>
   <table><tr><th>Código</th><th>Prenda</th><th>Color</th><th>Origen</th><th>Looks</th></tr>
-  ${separar.map(p=>`<tr><td><b>${e(p.code||'—')}</b></td><td>${e(p.name||'')}</td><td>${e(p.color||'')}</td><td>${p.tipo==='stock'?'Stock':'Drop'}</td><td>${e(p.looks.join(', '))}</td></tr>`).join('')}</table>
+  ${separar.map(p=>`<tr><td><b>${e(p.code||'—')}</b></td><td>${e(p.name||'')}</td><td>${e(p.color||'')}</td><td>${p.tipo==='stock'?'Stock':p.tipo==='anterior'?'Anterior':'Drop'}</td><td>${e(p.looks.join(', '))}</td></tr>`).join('')}</table>
   </body></html>`;
   const w=window.open('','_blank');
   if(!w){ showToast('El navegador bloqueó la ventana — permití ventanas emergentes'); return; }

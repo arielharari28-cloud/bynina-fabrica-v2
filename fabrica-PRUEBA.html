@@ -183,6 +183,50 @@
   .ut-group{display:flex;align-items:center;gap:8px;padding:10px 14px 6px;background:var(--bg);border-bottom:1px solid var(--border);font-size:12px}
   .ut-group span:last-child{color:var(--text2)}
   .ut-subgroup{padding:5px 14px 5px 30px;font-size:11px;font-weight:700;border-bottom:1px solid var(--border);background:var(--surface2)}
+
+  /* 📸 Drop (dic 2026) */
+  .dr-wrap{font-family:'Inter',sans-serif}
+  .dr-wrap b{font-family:'Poppins',sans-serif;font-weight:600}
+  .dr-filtros{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+  .dr-lab{font-size:12px;color:var(--text2);margin-right:2px}.dr-sep{width:10px}
+  .dr-chip{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text2);cursor:pointer;font-family:inherit}
+  .dr-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .dr-input{height:32px;border:1px solid var(--border);border-radius:8px;padding:0 10px;font-size:13px;background:var(--surface);color:var(--text);font-family:inherit;min-width:220px}
+  .dr-mets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
+  .dr-met{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}.dr-met .l{font-size:11px;color:var(--text2)}.dr-met .n{font-family:'Poppins',sans-serif;font-size:20px;font-weight:600}
+  .dr-sem,.dr-sec{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text2);margin:18px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+  .dr-sem{cursor:pointer}.dr-sem b,.dr-sec b{color:var(--text)}
+  .dr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+  .dr-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}.dr-card.sel{border-color:var(--accent)}
+  .dr-foto{height:210px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px}.dr-foto img{width:100%;height:100%;object-fit:cover;display:block}
+  .dr-cb{padding:8px 10px 10px;font-size:12px;line-height:1.45}
+  .dr-nom{font-size:13px;margin-top:4px}.dr-sub{font-size:11.5px;color:var(--text2)}
+  .dr-org{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px}.dr-org.fab{background:var(--accent-bg);color:var(--accent)}.dr-org.prov{background:var(--warn-bg);color:var(--warn-text)}
+  .dr-cols{margin-top:4px}
+  .dr-sw{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 8px 3px 4px;border-radius:20px;border:1px solid var(--border);margin:4px 4px 0 0;background:var(--surface);color:var(--text2);cursor:pointer;font-family:inherit}
+  .dr-sw small{color:var(--text3);font-size:10.5px}.dr-sw.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600}.dr-sw.off{opacity:.45;cursor:default}
+  .dr-dot{width:13px;height:13px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.18);flex-shrink:0}
+  .dr-tray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:30px}
+  .dr-pz{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px 4px 5px;border-radius:20px;background:var(--surface);border:1px solid var(--border);cursor:pointer}
+  .dr-pz.pick{outline:2px solid var(--accent)}.dr-ok{color:var(--accent);font-weight:700}.dr-x{color:var(--danger);cursor:pointer;font-weight:700;padding:0 2px}
+  .dr-btn{font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--accent);color:var(--accent);background:var(--surface);cursor:pointer;font-family:inherit}.dr-btn.pri{background:var(--accent);color:#fff}
+  .dr-acc{display:flex;gap:6px;flex-wrap:wrap}
+  .dr-btn-sm{font-size:11.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;font-family:inherit}.dr-btn-sm.del{color:var(--danger)}
+  .dr-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .dr-look{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;cursor:pointer}.dr-look.act{border:2px solid var(--accent)}.dr-look.fot{opacity:.7;cursor:default}
+  .dr-look-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .dr-look-n{font-family:'Poppins',sans-serif;font-weight:600;font-size:14px;border:1px solid transparent;border-radius:6px;padding:2px 4px;background:transparent;color:var(--text);width:60%}.dr-look-n:hover,.dr-look-n:focus{border-color:var(--border)}
+  .dr-look-fotos{display:flex;gap:5px;margin:8px 0;min-height:30px}
+  .dr-lf{flex:1;max-width:80px;height:100px;border-radius:6px;background:var(--surface2);overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}.dr-lf.stk{border:1px dashed var(--text3)}.dr-lf img{width:100%;height:100%;object-fit:cover}
+  .dr-lp{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text2);padding:2px 0}.dr-lp span:nth-child(2){flex:1}
+  .dr-tag-stk{font-size:10px;padding:1px 6px;border-radius:20px;background:var(--surface2);color:var(--text2)}
+  .dr-look-acc{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
+  .dr-stk{background:var(--surface);border:1px dashed var(--border2);border-radius:10px;padding:10px;margin-bottom:10px}
+  .dr-stk-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+  .dr-stk-row{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--surface2)}
+  .dr-stk-img{width:48px;height:60px;border-radius:6px;background:var(--surface2);overflow:hidden;flex-shrink:0}.dr-stk-img img{width:100%;height:100%;object-fit:cover}
+  .dr-vacio{padding:18px;text-align:center;color:var(--text3);font-size:13px}
+  @media(max-width:640px){.dr-mets{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-foto{height:170px}.dr-input{min-width:0;width:100%}}
   /* Talleres (nov 2026): letra Inter / Poppins, más grande y fila simplificada */
   #resumen-pipeline-talleres{font-family:'Inter',-apple-system,'Segoe UI',sans-serif}
   #resumen-pipeline-talleres button,#resumen-pipeline-talleres input,#resumen-pipeline-talleres select{font-family:inherit}
@@ -996,6 +1040,7 @@
     <button class="user-btn" id="btn-alejandro"><div class="user-avatar" style="background:#4338ca">AL</div><div><div class="uname">Alejandro</div><div class="urole">Logística — conteo y control de calidad</div></div></button>
     <button class="user-btn" id="btn-noelia"><div class="user-avatar" style="background:#7c2d12">N</div><div><div class="uname">Noelia</div><div class="urole">Diseño — acceso total · tizada, revisión final y fotos</div></div></button>
     <button class="user-btn" id="btn-meli"><div class="user-avatar" style="background:#0f766e">M</div><div><div class="uname">Meli</div><div class="urole">Administración — facturación a talleres/proveedores</div></div></button>
+    <button class="user-btn" id="btn-caro"><div class="user-avatar" style="background:#9B5C6B">C</div><div><div class="uname">Caro</div><div class="urole">Drop — fotos y looks</div></div></button>
   </div>
 </div>
 
@@ -1078,6 +1123,7 @@
       <button class="tab hidden" id="tab-btn-rendimiento">📊 Rendimiento</button>
       <button class="tab hidden" id="tab-btn-cortes">📋 Cortes</button>
       <button class="tab hidden" id="tab-btn-histart">📜 Historial artículo</button>
+      <button class="tab hidden" id="tab-btn-drop">📸 Drop</button>
     </div>
     <div id="tab-diseno">
       <div id="alert-banner"></div>
@@ -1121,6 +1167,7 @@
     <div id="tab-peque" class="hidden"><div id="peque-content"><div class="loading">Cargando...</div></div></div>
     <div id="tab-telas" class="hidden"><div id="telas-content"><div class="loading">Cargando...</div></div></div>
     <div id="tab-histart" class="hidden"><div id="histart-content"></div></div>
+    <div id="tab-drop" class="hidden"><div id="drop-content"></div></div>
     <div id="tab-actividad" class="hidden"><div id="actividad-list"><div class="loading">Cargando...</div></div></div>
     <div id="tab-estampas" class="hidden">
       <div class="est-stats-bar" id="estampas-stats"></div>
@@ -1627,7 +1674,7 @@ db.ref('.info/connected').on('value', snap=>{
 // --- PIN por usuario ---
 // Arranca con estos valores por defecto; se guardan en Firebase la primera vez,
 // y desde ahí Ariel/Stef los pueden cambiar sin tocar código.
-let userPins = {ariel:'2801', stef:'1611', peque:'2907', emir:'2916', arimoron:'0634', nahuel:'0633', noemi:'0001', noelia:'0002', meli:'0003', alejandro:'0004'};
+let userPins = {ariel:'2801', stef:'1611', peque:'2907', emir:'2916', arimoron:'0634', nahuel:'0633', noemi:'0001', noelia:'0002', meli:'0003', alejandro:'0004', caro:'0005'};
 let pinsReady = false;
 db.ref('fabrica_v5/pins').once('value',snap=>{
   if(snap.exists()){
@@ -3342,7 +3389,7 @@ function esSeccionTalleres(secId,sec){
 // Usuario que inició sesión de verdad — currentUser se cambia temporalmente al renderizar
 // Diseño para Noelia (se la trata como Stef), así que para permisos puntuales de ella se usa este.
 let usuarioLogueado=null;
-const USER_DISPLAY = {ariel:'Ariel',stef:'Stef',peque:'Peque',emir:'Emir',arimoron:'Ari Morón',nahuel:'Nahuel',noemi:'Noemí',noelia:'Noelia',meli:'Meli',alejandro:'Alejandro'};
+const USER_DISPLAY = {ariel:'Ariel',stef:'Stef',peque:'Peque',emir:'Emir',arimoron:'Ari Morón',nahuel:'Nahuel',noemi:'Noemí',noelia:'Noelia',meli:'Meli',alejandro:'Alejandro',caro:'Caro'};
 
 // Lista de modelistas (editable: se puede agregar una nueva directo desde la ficha)
 let modelistasList = ['Peque','Adela','Guada','Paula'];
@@ -3573,6 +3620,7 @@ document.getElementById('btn-noemi').onclick=()=>attemptLogin('noemi');
 document.getElementById('btn-alejandro').onclick=()=>attemptLogin('alejandro');
 document.getElementById('btn-noelia').onclick=()=>attemptLogin('noelia');
 document.getElementById('btn-meli').onclick=()=>attemptLogin('meli');
+document.getElementById('btn-caro').onclick=()=>attemptLogin('caro'); // Drop: fotos y looks (dic 2026)
 document.getElementById('btn-meli').style.display='none'; // Meli trabaja en egresos (nov 2026)
 document.getElementById('user-chip').onclick=doLogout;
 
@@ -3616,7 +3664,7 @@ function doLogin(user){
     actualizarBadgeTablero();
   }
   // Stef (nov 2026): usuario acotado a Cortes y Estampas — sin buscador global (abre Diseño/Fábrica/Talleres).
-  document.getElementById('global-search-btn').classList.toggle('hidden',user==='stef');
+  document.getElementById('global-search-btn').classList.toggle('hidden',user==='stef'||user==='caro');
   applyTabVisibility(user);
   applyTabOrder();
   if(user==='ariel') pqVerPersona='ariel';
@@ -11649,8 +11697,8 @@ function closeGlobalSearchAndGo(secId,itemId){
 }
 
 // ---- Ordenar pestañas a gusto de cada uno (se guarda en este celu/navegador, no es global) ----
-const TAB_ORDER_DEFAULT=['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-resumen','tab-btn-peque','tab-btn-telas','tab-btn-actividad','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-rendimiento','tab-btn-cortes','tab-btn-histart'];
-const TAB_LABELS={'tab-btn-diseno':'Diseño','tab-btn-fabrica':'Fábrica','tab-btn-talleres':'Talleres','tab-btn-pendientes':'Pendientes','tab-btn-resumen':'📋 Resumen del día','tab-btn-peque':'📋 Mi día','tab-btn-telas':'🧵 Telas','tab-btn-actividad':'Actividad','tab-btn-estampas':'🎨 Estampas','tab-btn-logistica':'📦 Logística','tab-btn-web':'🌐 Web','tab-btn-comerc':'🛒 Comercializar','tab-btn-costeo':'💰 Costeo','tab-btn-rendimiento':'📊 Rendimiento','tab-btn-cortes':'📋 Cortes','tab-btn-histart':'📜 Historial artículo'};
+const TAB_ORDER_DEFAULT=['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-resumen','tab-btn-peque','tab-btn-telas','tab-btn-actividad','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-rendimiento','tab-btn-cortes','tab-btn-histart','tab-btn-drop'];
+const TAB_LABELS={'tab-btn-diseno':'Diseño','tab-btn-fabrica':'Fábrica','tab-btn-talleres':'Talleres','tab-btn-pendientes':'Pendientes','tab-btn-resumen':'📋 Resumen del día','tab-btn-peque':'📋 Mi día','tab-btn-telas':'🧵 Telas','tab-btn-actividad':'Actividad','tab-btn-estampas':'🎨 Estampas','tab-btn-logistica':'📦 Logística','tab-btn-web':'🌐 Web','tab-btn-comerc':'🛒 Comercializar','tab-btn-costeo':'💰 Costeo','tab-btn-rendimiento':'📊 Rendimiento','tab-btn-cortes':'📋 Cortes','tab-btn-histart':'📜 Historial artículo','tab-btn-drop':'📸 Drop'};
 // Qué pestañas ve cada usuario — es la única fuente de verdad; ACCESOS_POR_USUARIO (el panel
 // informativo 👥) se arma en base a este mismo mapa para que nunca queden desincronizados.
 const TAB_VISIBILITY={
@@ -11695,6 +11743,10 @@ if(!TAB_VISIBILITY.noelia.includes('tab-btn-histart')) TAB_VISIBILITY.noelia.pus
 TAB_VISIBILITY.emir=['tab-btn-logistica'];
 // Stef (nov 2026): vuelve solo para Cortes y Estampas — no ve nada más de la app.
 TAB_VISIBILITY.stef=['tab-btn-cortes','tab-btn-estampas'];
+// Drop (dic 2026): fotos de la semana y looks — lo arman Ariel, Noelia y Caro (Caro solo ve esto).
+['ariel','noelia'].forEach(u=>{ if(!TAB_VISIBILITY[u].includes('tab-btn-drop')) TAB_VISIBILITY[u].push('tab-btn-drop'); });
+TAB_VISIBILITY.caro=['tab-btn-drop'];
+['ariel','noelia'].forEach(u=>{ if(TAB_PRINCIPALES[u]&&!TAB_PRINCIPALES[u].includes('tab-btn-drop')) TAB_PRINCIPALES[u].push('tab-btn-drop'); });
 const ARIMORON_SECCIONES=['s3','muestra_pendiente'];
 function tabPrincipales(user){ const allowed=TAB_VISIBILITY[user]||TAB_ORDER_DEFAULT; const pr=TAB_PRINCIPALES[user]; return pr?pr.filter(t=>allowed.includes(t)):allowed; }
 function tabMas(user){ const allowed=TAB_VISIBILITY[user]||TAB_ORDER_DEFAULT, pr=tabPrincipales(user); return TAB_ORDER_DEFAULT.filter(t=>allowed.includes(t)&&!pr.includes(t)); }
@@ -11755,6 +11807,7 @@ function applyTabVisibility(user){
     else if(contentId==='tab-actividad') renderActividad();
     else if(contentId==='tab-estampas') renderEstampadosTab();
     else if(contentId==='tab-logistica') logiInit();
+    else if(contentId==='tab-drop') renderDrop();
     else if(contentId==='tab-costeo'){ closeCosteoDetail(); renderCosteoTab(); }
   }
 }
@@ -11849,7 +11902,7 @@ document.getElementById('accesos-btn').onclick=()=>{
 
 function renderPinsPanel(){
   const el=document.getElementById('pins-list');
-  const users=['ariel','stef','peque','emir','arimoron','nahuel','noemi','alejandro','noelia'];
+  const users=['ariel','stef','peque','emir','arimoron','nahuel','noemi','alejandro','noelia','caro'];
   el.innerHTML=users.map(u=>`
     <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
       <span style="font-size:12px;flex:1">${USER_DISPLAY[u]||u}</span>
@@ -16534,6 +16587,7 @@ db.ref('fabrica_v5/logistica/items').on('value', snap=>{
   if(!document.getElementById('tab-cortes').classList.contains('hidden')) renderCortesTab();
   if(!document.getElementById('tab-comerc').classList.contains('hidden')) renderComercializarTab();
   if(!document.getElementById('tab-web').classList.contains('hidden')) renderWebTab();
+  try{ dropRefrescar(); }catch(e){}
   if(logiInitDone){
     if(edicionEnCurso('#tab-logistica')){ redibujoPendiente.logi=true; }
     else { logiRenderBoard();
@@ -21841,8 +21895,337 @@ function renderHistorialArticulo(){
   cont.innerHTML=html;
 }
 
+// ---- 📸 Drop / fotos de la semana (dic 2026) ----
+// Lo que entró a Logística (fábrica y proveedores, solo By Nina — Mini Sur afuera) en los
+// últimos 15/20/30 días, una tarjeta por artículo, ordenado por fecha. Se eligen los colores
+// que van a la sesión de fotos y con esos (más prendas en stock de Tienda Nube, que trae el
+// dashboard en dashboard/productos) se arman los looks. Lo usan Ariel, Noelia y Caro.
+// Datos: fabrica_v5/drop/sel/{key} (colores elegidos) y fabrica_v5/drop/looks/{id}.
+const DROP_EDITORES=['ariel','noelia','caro'];
+let dropDias=20, dropOrigen='todo', dropFiltro='todos', dropBuscar='';
+let dropData={sel:{},looks:{}}, dropLookActual=null, dropPicked=null;
+let dropStockOpen=false, dropStockBuscar='', dropStockData=null, dropStockAct='', dropStockCargando=false;
+let dropVerFotografiados=false, dropSemanasAbiertas={};
+db.ref('fabrica_v5/drop').on('value',snap=>{
+  const v=snap.val()||{};
+  dropData={sel:v.sel||{},looks:v.looks||{}};
+  dropRefrescar();
+});
+function dropPuedeEditar(){ return DROP_EDITORES.includes(quienSoy()); }
+function dropVisible(){ const el=document.getElementById('tab-drop'); return !!el&&!el.classList.contains('hidden'); }
+function dropRefrescar(){ if(dropVisible()) renderDrop(); }
+function dropEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function dropJs(v){ return dropEsc(String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
+function dropKey(code,color){ return (String(code||'').trim().toUpperCase()+'__'+String(color||'').trim().toUpperCase()).replace(/[.#$\[\]\/\s]/g,'_'); }
+function dropNum(n){ return (n||0).toLocaleString('es-AR'); }
+// Color aproximado para el puntito, según el nombre (los colores de la app no tienen hex).
+const DROP_HEX=[['negro','#1f1f1f'],['blanco','#fafafa'],['crudo','#efe6d4'],['natural','#efe6d4'],['hueso','#ece3d0'],['beige','#d8c3a5'],['arena','#d9c7a7'],['camel','#b88a57'],['nude','#e0bba5'],
+  ['chocolate','#5a3a2a'],['marron','#6b4a35'],['marrón','#6b4a35'],['café','#6b4a35'],['cafe','#6b4a35'],['visón','#a39184'],['vison','#a39184'],['topo','#8b7d74'],['gris','#9a9a9a'],['melange','#b5b5b5'],['plata','#c9c9c9'],
+  ['azul','#2c3e66'],['marino','#1f2a44'],['jean','#4b6487'],['celeste','#a9c7de'],['turquesa','#3fb4b4'],['verde','#6f8f5e'],['oliva','#7a7a45'],['militar','#5b5d3a'],['menta','#b6e0c8'],['salvia','#a7b59a'],
+  ['rosa','#e3b7bf'],['fucsia','#d63c8a'],['rojo','#b3261e'],['bordo','#6d1f2c'],['bordó','#6d1f2c'],['coral','#ef7d64'],['naranja','#e8833a'],['amarillo','#efd25c'],['mostaza','#c99a2e'],['manteca','#f3e3a6'],
+  ['lila','#c3b1e1'],['violeta','#7d5ba6'],['lavanda','#c9bfe6'],['dorado','#c8a34a'],['estampad','linear-gradient(135deg,#e3b7bf 50%,#a9c7de 50%)'],['rayad','repeating-linear-gradient(90deg,#fff 0 3px,#2c3e66 3px 5px)'],['print','linear-gradient(135deg,#e3b7bf 50%,#a9c7de 50%)']];
+function dropHex(nombre){ const n=String(nombre||'').toLowerCase(); const m=DROP_HEX.find(([k])=>n.includes(k)); return m?m[1]:'#cfc8bf'; }
+function dropDot(color){ return `<i class="dr-dot" style="background:${dropHex(color)}"></i>`; }
+// Foto del artículo en la app de fábrica (por código), por si la entrega de Logística no la tiene.
+function dropFotosFabrica(){
+  const m={};
+  Object.values(sectionsData||{}).forEach(sec=>Object.values((sec&&sec.items)||{}).forEach(it=>{
+    if(it&&it.code&&it.foto){ const k=String(it.code).trim().toUpperCase(); if(!m[k]) m[k]=it.foto; }
+  }));
+  return m;
+}
+// Una tarjeta por artículo (código) con todo lo que entró a Logística en la ventana elegida.
+function dropArticulos(){
+  const lim=Date.now()-dropDias*86400000;
+  const fotos=dropFotosFabrica();
+  const map={};
+  Object.entries(logiItemsData||{}).forEach(([id,it])=>{
+    if(!it||!(it.code||it.name)) return;
+    try{ if(logiEsMinisur(it)) return; }catch(e){}
+    const ts=listaEntFechaTs(it); if(!ts||ts<lim) return;
+    const code=String(it.code||it.name).trim(), k=code.toUpperCase();
+    const a=map[k]||(map[k]={code,name:'',foto:'',ts:0,ult:null,entregas:[],origen:{},proveedor:'',cortes:{}});
+    if(!a.name&&it.name) a.name=it.name;
+    if(!a.foto&&it.foto) a.foto=it.foto;
+    a.entregas.push(it);
+    if(ts>=a.ts){ a.ts=ts; a.ult=it; }
+    if(it.origen==='proveedor'){ a.origen.proveedor=1; if(it.proveedor) a.proveedor=it.proveedor; }
+    else { a.origen.fabrica=1; if(it.numero_corte) a.cortes[String(it.numero_corte).replace(/^corte\s*/i,'').replace(/^#/,'').trim()]=1; }
+  });
+  return Object.values(map).map(a=>{
+    if(!a.foto) a.foto=fotos[a.code.toUpperCase()]||'';
+    // Unidades por color: entregas del taller/proveedor (sumando parciales). Las de estampado,
+    // terminación o plancha son las mismas prendas que vuelven: se usan solo si no hay otra.
+    const base=a.entregas.filter(it=>!it.proceso), usar=base.length?base:a.entregas;
+    const colores={};
+    usar.forEach(it=>Object.values(it.grilla||{}).forEach(f=>{
+      if(!f) return;
+      const c=String(f.color||'').trim()||'Sin color';
+      const u=((parseInt(f.ok)||0)+(parseInt(f.detalle)||0))||parseInt(f.contado)||parseInt(f.esperado)||0;
+      colores[c]=(colores[c]||0)+u;
+    }));
+    a.colores=Object.entries(colores).sort((x,y)=>y[1]-x[1]);
+    a.total=a.colores.reduce((s,[,u])=>s+u,0);
+    a.esProv=!!a.origen.proveedor&&!a.origen.fabrica;
+    return a;
+  }).sort((x,y)=>y.ts-x.ts);
+}
+function dropLunes(ts){ const d=new Date(ts); d.setHours(0,0,0,0); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d.getTime(); }
+const DROP_DIAS_SEM=['dom','lun','mar','mié','jue','vie','sáb'];
+function dropFechaDia(ts){ const d=new Date(ts); return `${DROP_DIAS_SEM[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}`; }
+function dropSemanaLabel(lun){
+  const hoyLun=dropLunes(Date.now()), sem=7*86400000;
+  if(lun===hoyLun) return 'Esta semana';
+  if(lun===hoyLun-sem) return 'Semana pasada';
+  return 'Semana del '+dropFechaDia(lun);
+}
+function dropLooksOrdenados(){
+  return Object.entries(dropData.looks||{}).sort((a,b)=>(a[1].creado||0)-(b[1].creado||0));
+}
+function dropLookActivo(){
+  const abiertos=dropLooksOrdenados().filter(([,l])=>!l.fotografiado);
+  if(dropLookActual&&dropData.looks[dropLookActual]&&!dropData.looks[dropLookActual].fotografiado) return dropLookActual;
+  dropLookActual=abiertos.length?abiertos[abiertos.length-1][0]:null;
+  return dropLookActual;
+}
+function dropPiezasEnLooks(){
+  const s={};
+  Object.values(dropData.looks||{}).forEach(l=>{ if(l.fotografiado) return; Object.values(l.piezas||{}).forEach(p=>{ if(p&&p.tipo!=='stock') s[dropKey(p.code,p.color)]=(s[dropKey(p.code,p.color)]||0)+1; }); });
+  return s;
+}
+
+function renderDrop(){
+  const cont=document.getElementById('drop-content'); if(!cont) return;
+  // Conservar el foco/cursor de los buscadores al redibujar
+  const ae=document.activeElement, aeId=ae&&ae.id&&ae.closest&&ae.closest('#drop-content')?ae.id:null;
+  const aeSel=aeId&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
+  const puede=dropPuedeEditar();
+  const todos=dropArticulos();
+  const q=dropBuscar.trim().toLowerCase();
+  let arts=todos.filter(a=>dropOrigen==='todo'||(dropOrigen==='proveedor'?a.esProv:!a.esProv));
+  if(q) arts=arts.filter(a=>[a.code,a.name,a.proveedor,Object.keys(a.cortes).join(' ')].some(v=>String(v||'').toLowerCase().includes(q)));
+  const elegidoArt=a=>a.colores.some(([c])=>dropData.sel[dropKey(a.code,c)]);
+  if(dropFiltro==='sin') arts=arts.filter(a=>!elegidoArt(a));
+  if(dropFiltro==='con') arts=arts.filter(elegidoArt);
+  const selArr=Object.entries(dropData.sel||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+  const enLooks=dropPiezasEnLooks();
+  const sinLook=selArr.filter(([k])=>!enLooks[k]).length;
+  const chip=(on,txt,fn)=>`<button class="dr-chip${on?' on':''}" onclick="${fn}">${txt}</button>`;
+  let h=`<div class="dr-wrap">
+  <div class="dr-filtros">
+    <span class="dr-lab">Entraron a Logística en los últimos</span>
+    ${[15,20,30].map(d=>chip(dropDias===d,d+' días',`dropDias=${d};renderDrop()`)).join('')}
+    <span class="dr-sep"></span>
+    ${chip(dropOrigen==='todo','Todo',"dropOrigen='todo';renderDrop()")}${chip(dropOrigen==='fabrica','Fábrica',"dropOrigen='fabrica';renderDrop()")}${chip(dropOrigen==='proveedor','Proveedor',"dropOrigen='proveedor';renderDrop()")}
+    <span class="dr-sep"></span>
+    ${chip(dropFiltro==='todos','Todos',"dropFiltro='todos';renderDrop()")}${chip(dropFiltro==='sin','Sin elegir',"dropFiltro='sin';renderDrop()")}${chip(dropFiltro==='con','Con colores elegidos',"dropFiltro='con';renderDrop()")}
+    <input type="text" id="drop-buscar" class="dr-input" placeholder="Buscar código, nombre o proveedor" value="${dropEsc(dropBuscar)}" oninput="dropBuscar=this.value;renderDrop()">
+  </div>
+  <div class="dr-mets">
+    <div class="dr-met"><div class="l">Artículos</div><div class="n">${arts.length}</div></div>
+    <div class="dr-met"><div class="l">Prendas</div><div class="n">${dropNum(arts.reduce((s,a)=>s+a.total,0))}</div></div>
+    <div class="dr-met"><div class="l">Colores elegidos</div><div class="n">${selArr.length}</div></div>
+    <div class="dr-met"><div class="l">Elegidos sin look</div><div class="n"${sinLook?' style="color:var(--warn-text)"':''}>${sinLook}</div></div>
+  </div>`;
+  if(!arts.length){
+    h+=`<div class="dr-vacio">No hay entregas de By Nina en Logística en los últimos ${dropDias} días${q||dropFiltro!=='todos'||dropOrigen!=='todo'?' con estos filtros':''}.</div>`;
+  }
+  // Agrupado por semana (de la entrega más reciente de cada artículo)
+  const grupos=[];
+  arts.forEach(a=>{ const l=dropLunes(a.ts); let g=grupos.find(x=>x.l===l); if(!g){ g={l,arts:[]}; grupos.push(g); } g.arts.push(a); });
+  grupos.forEach((g,gi)=>{
+    const abierta=dropSemanasAbiertas[g.l]!=null?dropSemanasAbiertas[g.l]:gi<2;
+    const nEl=g.arts.filter(elegidoArt).length;
+    h+=`<div class="dr-sem" onclick="dropSemanasAbiertas[${g.l}]=${!abierta};renderDrop()"><span>${abierta?'▾':'▸'} <b>${dropSemanaLabel(g.l)}</b> · ${g.arts.length} artículo${g.arts.length!==1?'s':''} · ${dropNum(g.arts.reduce((s,a)=>s+a.total,0))} prendas</span><span>${nEl} con colores elegidos</span></div>`;
+    if(!abierta) return;
+    h+=`<div class="dr-grid">${g.arts.map(a=>{
+      const est=a.ult?LISTA_ENT_EST_LABEL[logiEstadoColumna(a.ult)]||'':'';
+      const orig=a.esProv?`<span class="dr-org prov">Proveedor${a.proveedor?' · '+dropEsc(a.proveedor):''}</span>`:`<span class="dr-org fab">Fábrica${Object.keys(a.cortes).length?' · Corte '+dropEsc(Object.keys(a.cortes).join(', ')):''}</span>`;
+      const cols=a.colores.length?a.colores.map(([c,u])=>{
+        const k=dropKey(a.code,c), on=!!dropData.sel[k];
+        return `<button class="dr-sw${on?' on':''}" ${puede?`onclick="dropToggleColor('${dropJs(a.code)}','${dropJs(c)}')"`:'disabled'}>${dropDot(c)}${dropEsc(c)} <small>${dropNum(u)}</small>${on?' ✓':''}</button>`;
+      }).join(''):'<span class="dr-sub">Sin colores cargados en la grilla</span>';
+      return `<div class="dr-card${elegidoArt(a)?' sel':''}">
+        <div class="dr-foto">${a.foto?`<img src="${dropEsc(a.foto)}" loading="lazy" alt="">`:'<span>Sin foto</span>'}</div>
+        <div class="dr-cb">
+          ${orig}
+          <div class="dr-nom"><b>${dropEsc(a.code)}</b> · ${dropEsc(a.name)}</div>
+          <div class="dr-sub">${dropFechaDia(a.ts)} · ${dropNum(a.total)} u. · ${est}</div>
+          <div class="dr-cols">${cols}</div>
+        </div></div>`;
+    }).join('')}</div>`;
+  });
+
+  // ---- Elegidos para fotos ----
+  const act=dropLookActivo();
+  const actN=act&&dropData.looks[act]?dropData.looks[act].n:'';
+  h+=`<div class="dr-sec"><span><b>Elegidos para fotos</b> · ${selArr.length?'tocá una prenda y sumala al look':'elegí colores en las tarjetas de arriba'}</span><span>${selArr.length?(sinLook?sinLook+' sin look':'todos en algún look'):''}</span></div>`;
+  h+=`<div class="dr-tray">${selArr.map(([k,s])=>`<span class="dr-pz${dropPicked===k?' pick':''}" ${puede?`onclick="dropPicked=dropPicked==='${dropJs(k)}'?null:'${dropJs(k)}';renderDrop()"`:''}>${dropDot(s.color)}<b>${dropEsc(s.code)}</b> ${dropEsc(String(s.name||'').split(' ').slice(0,3).join(' '))} · ${dropEsc(s.color)}${enLooks[k]?' <span class="dr-ok">✓</span>':''}${puede?` <span class="dr-x" title="Sacar de elegidos" onclick="event.stopPropagation();dropQuitarSel('${dropJs(k)}')">×</span>`:''}</span>`).join('')}
+    ${dropPicked&&dropData.sel[dropPicked]&&puede?`<button class="dr-btn pri" onclick="dropSumarPicked()">Sumar al ${act?dropEsc(actN):'look nuevo'}</button>`:''}</div>`;
+
+  // ---- Looks ----
+  const looks=dropLooksOrdenados(), abiertos=looks.filter(([,l])=>!l.fotografiado), fotog=looks.filter(([,l])=>l.fotografiado);
+  h+=`<div class="dr-sec"><span><b>Looks</b> · ${abiertos.length} por fotografiar${fotog.length?' · '+fotog.length+' fotografiado'+(fotog.length!==1?'s':''):''}</span><span class="dr-acc">
+    ${puede?`<button class="dr-btn" onclick="dropStockOpen=!dropStockOpen;if(dropStockOpen)dropCargarStock();renderDrop()">+ Prenda de stock</button><button class="dr-btn" onclick="dropNuevoLook()">+ Nuevo look</button>`:''}
+    <button class="dr-btn" onclick="dropListaSesion()">🖨 Lista de la sesión</button></span></div>`;
+  if(dropStockOpen&&puede) h+=dropStockHtml(act,actN);
+  const lookCard=([id,l])=>{
+    const pz=Object.entries(l.piezas||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+    return `<div class="dr-look${id===act?' act':''}${l.fotografiado?' fot':''}" onclick="${l.fotografiado?'':`dropLookActual='${id}';renderDrop()`}">
+      <div class="dr-look-h">${puede&&!l.fotografiado?`<input class="dr-look-n" value="${dropEsc(l.n||'Look')}" onclick="event.stopPropagation()" onchange="dropRenombrar('${id}',this.value)">`:`<b>${dropEsc(l.n||'Look')}</b>`}<span class="dr-sub">${pz.length} prenda${pz.length!==1?'s':''}</span></div>
+      <div class="dr-look-fotos">${pz.length?pz.map(([,p])=>`<div class="dr-lf${p.tipo==='stock'?' stk':''}">${p.foto?`<img src="${dropEsc(p.foto)}" loading="lazy" alt="">`:dropDot(p.color)}</div>`).join(''):`<div class="dr-sub">${id===act?'Vacío — tocá prendas de Elegidos o sumá de stock':'Vacío'}</div>`}</div>
+      ${pz.map(([pid,p])=>`<div class="dr-lp">${dropDot(p.color)}<span><b>${dropEsc(p.code||'')}</b> ${dropEsc(p.name||'')} · ${dropEsc(p.color||'')}${p.tipo==='stock'?' <span class="dr-tag-stk">stock</span>':''}</span>${puede&&!l.fotografiado?`<span class="dr-x" onclick="event.stopPropagation();dropQuitarPieza('${id}','${pid}')">×</span>`:''}</div>`).join('')}
+      ${puede?`<div class="dr-look-acc"><button class="dr-btn-sm" onclick="event.stopPropagation();dropFotografiado('${id}',${!l.fotografiado})">${l.fotografiado?'↩ Volver a por fotografiar':'✓ Fotografiado'}</button><button class="dr-btn-sm del" onclick="event.stopPropagation();dropBorrarLook('${id}')">Borrar</button></div>`:''}
+    </div>`;
+  };
+  h+=`<div class="dr-looks">${abiertos.map(lookCard).join('')||'<div class="dr-vacio">Todavía no hay looks. Elegí colores y tocá "+ Nuevo look".</div>'}</div>`;
+  if(fotog.length){
+    h+=`<div class="dr-sem" onclick="dropVerFotografiados=!dropVerFotografiados;renderDrop()"><span>${dropVerFotografiados?'▾':'▸'} Fotografiados (${fotog.length})</span></div>`;
+    if(dropVerFotografiados) h+=`<div class="dr-looks">${fotog.slice().reverse().map(lookCard).join('')}</div>`;
+  }
+  h+=`</div>`;
+  cont.innerHTML=h;
+  if(aeId){ const el=document.getElementById(aeId); if(el){ el.focus(); if(aeSel&&el.setSelectionRange) try{ el.setSelectionRange(aeSel[0],aeSel[1]); }catch(e){} } }
+}
+
+// ---- Acciones ----
+function dropToggleColor(code,color){
+  if(!dropPuedeEditar()) return;
+  const k=dropKey(code,color);
+  if(dropData.sel[k]){ dropQuitarSel(k); return; }
+  const a=dropArticulos().find(x=>x.code===code)||{};
+  db.ref(`fabrica_v5/drop/sel/${k}`).set({code,color,name:a.name||'',foto:a.foto||'',proveedor:a.esProv?(a.proveedor||''):'',ts:Date.now(),por:quienSoy()});
+}
+function dropQuitarSel(k){
+  if(!dropPuedeEditar()) return;
+  const s=dropData.sel[k];
+  const upd={[`fabrica_v5/drop/sel/${k}`]:null};
+  // Si estaba en looks todavía no fotografiados, sale también de ahí
+  if(s) Object.entries(dropData.looks||{}).forEach(([lid,l])=>{ if(l.fotografiado) return;
+    Object.entries(l.piezas||{}).forEach(([pid,p])=>{ if(p&&p.tipo!=='stock'&&dropKey(p.code,p.color)===k) upd[`fabrica_v5/drop/looks/${lid}/piezas/${pid}`]=null; }); });
+  if(dropPicked===k) dropPicked=null;
+  db.ref().update(upd);
+}
+function dropNuevoLook(){
+  if(!dropPuedeEditar()) return null;
+  const n='Look '+(Object.keys(dropData.looks||{}).length+1);
+  const ref=db.ref('fabrica_v5/drop/looks').push();
+  ref.set({n,creado:Date.now(),por:quienSoy(),fotografiado:false});
+  dropLookActual=ref.key;
+  return ref.key;
+}
+function dropAgregarPieza(pieza){
+  let lid=dropLookActivo();
+  if(!lid) lid=dropNuevoLook();
+  if(!lid) return;
+  const l=dropData.looks[lid];
+  if(l&&Object.values(l.piezas||{}).some(p=>p&&p.tipo===pieza.tipo&&dropKey(p.code||p.name,p.color)===dropKey(pieza.code||pieza.name,pieza.color))){ showToast('Ya está en ese look'); return; }
+  db.ref(`fabrica_v5/drop/looks/${lid}/piezas`).push({...pieza,ts:Date.now(),por:quienSoy()});
+  showToast(`✓ Sumado al ${(l&&l.n)||'look'}`);
+}
+function dropSumarPicked(){
+  const s=dropData.sel[dropPicked]; if(!s) return;
+  dropAgregarPieza({tipo:'drop',code:s.code||'',name:s.name||'',color:s.color||'',foto:s.foto||''});
+  dropPicked=null; renderDrop();
+}
+function dropQuitarPieza(lid,pid){ if(dropPuedeEditar()) db.ref(`fabrica_v5/drop/looks/${lid}/piezas/${pid}`).remove(); }
+function dropRenombrar(lid,n){ if(dropPuedeEditar()) db.ref(`fabrica_v5/drop/looks/${lid}/n`).set(String(n||'').trim()||'Look'); }
+function dropFotografiado(lid,v){
+  if(!dropPuedeEditar()) return;
+  db.ref(`fabrica_v5/drop/looks/${lid}`).update({fotografiado:v,fotografiado_ts:v?Date.now():null,fotografiado_por:v?quienSoy():null});
+  if(v&&dropLookActual===lid) dropLookActual=null;
+}
+function dropBorrarLook(lid){
+  if(!dropPuedeEditar()) return;
+  const l=dropData.looks[lid]; if(!l) return;
+  if(!confirm(`¿Borrar ${l.n||'el look'}? Las prendas siguen en Elegidos.`)) return;
+  db.ref(`fabrica_v5/drop/looks/${lid}`).remove();
+  if(dropLookActual===lid) dropLookActual=null;
+}
+
+// ---- Prendas en stock (Tienda Nube, vía el dashboard) ----
+function dropCargarStock(){
+  if(dropStockData||dropStockCargando) return;
+  dropStockCargando=true;
+  Promise.all([db.ref('dashboard/productos').once('value'),db.ref('dashboard/actualizado').once('value')]).then(([p,a])=>{
+    const v=p.val()||[];
+    dropStockData=(Array.isArray(v)?v:Object.values(v)).filter(x=>x&&x.producto);
+    dropStockAct=a.val()||'';
+  }).catch(()=>{ dropStockData=[]; showToast('No se pudo leer el stock de Tienda Nube'); })
+    .finally(()=>{ dropStockCargando=false; renderDrop(); });
+}
+function dropStockCodigo(p){
+  const skus=(p.variantes||[]).map(v=>String(v&&v.sku||'').trim()).filter(Boolean);
+  if(!skus.length) return '';
+  let pre=skus[0]; skus.forEach(s=>{ while(pre&&!s.startsWith(pre)) pre=pre.slice(0,-1); });
+  pre=pre.replace(/[-_\s.\/]+$/,'');
+  return pre.length>=3?pre:'';
+}
+function dropStockHace(iso){
+  const t=Date.parse(iso||''); if(!t) return '';
+  const h=Math.round((Date.now()-t)/3600000);
+  return h<1?'actualizado hace menos de 1 h':`actualizado hace ${h} h`;
+}
+function dropStockHtml(act,actN){
+  let h=`<div class="dr-stk"><div class="dr-stk-h"><input type="text" id="drop-stock-buscar" class="dr-input" style="flex:1" placeholder="Buscar en stock por código o nombre" value="${dropEsc(dropStockBuscar)}" oninput="dropStockBuscar=this.value;renderDrop()"><span class="dr-sub">Tienda Nube${dropStockAct?' · '+dropStockHace(dropStockAct):''}</span><button class="dr-btn-sm" onclick="dropStockOpen=false;renderDrop()">Cerrar</button></div>`;
+  if(dropStockCargando||!dropStockData) return h+`<div class="dr-sub" style="padding:8px 0">Cargando stock…</div></div>`;
+  const q=dropStockBuscar.trim().toLowerCase();
+  if(q.length<2) return h+`<div class="dr-sub" style="padding:8px 0">Escribí al menos 2 letras. Se suma al ${act?dropEsc(actN):'look nuevo'}.</div></div>`;
+  const res=dropStockData.filter(p=>(p.stockTotal||0)>0&&[p.producto,dropStockCodigo(p),...(p.variantes||[]).map(v=>v&&v.sku)].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,25);
+  if(!res.length) return h+`<div class="dr-sub" style="padding:8px 0">Sin resultados con stock.</div></div>`;
+  h+=res.map(p=>{
+    const code=dropStockCodigo(p), idx=dropStockData.indexOf(p);
+    const cols=(p.stockPorColor||[]).map(c=>c.stock>0
+      ?`<button class="dr-sw" onclick="dropSumarStock(${idx},'${dropJs(c.color)}')">${dropDot(c.color)}${dropEsc(c.color)} <small>${dropNum(c.stock)} en stock</small></button>`
+      :`<span class="dr-sw off">${dropDot(c.color)}${dropEsc(c.color)} <small>sin stock</small></span>`).join('');
+    return `<div class="dr-stk-row"><div class="dr-stk-img">${p.imagen?`<img src="${dropEsc(p.imagen)}" loading="lazy" alt="">`:''}</div><div style="flex:1;min-width:0"><div class="dr-nom">${code?`<b>${dropEsc(code)}</b> · `:''}${dropEsc(p.producto)}</div><div class="dr-cols">${cols}</div></div></div>`;
+  }).join('');
+  return h+`<div class="dr-sub" style="margin-top:6px">Tocá un color para sumarlo al ${act?dropEsc(actN):'look nuevo'}.</div></div>`;
+}
+function dropSumarStock(idx,color){
+  const p=dropStockData&&dropStockData[idx]; if(!p) return;
+  dropAgregarPieza({tipo:'stock',code:dropStockCodigo(p),name:p.producto||'',color,foto:p.imagen||''});
+}
+
+// ---- Lista de la sesión (imprimible / PDF) ----
+function dropListaSesion(){
+  const looks=dropLooksOrdenados().filter(([,l])=>!l.fotografiado);
+  if(!looks.length){ showToast('No hay looks por fotografiar'); return; }
+  const e=dropEsc;
+  const agg={};
+  looks.forEach(([,l])=>Object.values(l.piezas||{}).forEach(p=>{
+    const k=(p.tipo||'')+'|'+dropKey(p.code||p.name,p.color);
+    const a=agg[k]||(agg[k]={...p,looks:[]}); a.looks.push(l.n||'Look');
+  }));
+  const separar=Object.values(agg).sort((a,b)=>String(a.code||a.name).localeCompare(String(b.code||b.name)));
+  const hoy=new Date();
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sesión de fotos ${hoy.getDate()}/${hoy.getMonth()+1}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <style>@page{size:A4;margin:12mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,sans-serif;color:#1a1714;font-size:12px}
+  h1{font-family:Poppins,sans-serif;font-size:20px;font-weight:600}.sub{color:#6b6560;margin:2px 0 14px}
+  .look{border:1px solid #e2ddd8;border-radius:10px;padding:10px;margin-bottom:10px;break-inside:avoid}
+  .look h2{font-family:Poppins,sans-serif;font-size:14px;font-weight:600;margin-bottom:8px}
+  .pz{display:flex;gap:10px;flex-wrap:wrap}.p{width:118px}.p .f{width:118px;height:150px;border-radius:6px;background:#f0ede9;overflow:hidden}.p img{width:100%;height:100%;object-fit:cover}
+  .p .t{margin-top:4px;line-height:1.35}.stk{display:inline-block;font-size:10px;padding:1px 6px;border-radius:10px;background:#f0ede9;color:#6b6560}
+  h3{font-family:Poppins,sans-serif;font-size:14px;font-weight:600;margin:16px 0 6px;break-before:auto}
+  table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2ddd8;padding:5px 4px;text-align:left;font-size:11.5px}th{color:#6b6560;font-weight:500}
+  .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:8px}.bar button{font:inherit;padding:6px 14px;border-radius:20px;border:1px solid #2d6a4f;background:#2d6a4f;color:#fff;cursor:pointer}
+  @media print{.bar{display:none}}</style></head><body>
+  <div class="bar"><button onclick="window.print()">Imprimir / guardar PDF</button></div>
+  <h1>BY NINA · Sesión de fotos</h1><div class="sub">${hoy.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})} · ${looks.length} look${looks.length!==1?'s':''} · ${separar.length} prendas</div>
+  ${looks.map(([,l])=>{ const pz=Object.values(l.piezas||{}).sort((a,b)=>(a.ts||0)-(b.ts||0));
+    return `<div class="look"><h2>${e(l.n||'Look')}</h2><div class="pz">${pz.map(p=>`<div class="p"><div class="f">${p.foto?`<img src="${e(p.foto)}">`:''}</div><div class="t"><b>${e(p.code||'')}</b> ${e(p.name||'')}<br>${e(p.color||'')}${p.tipo==='stock'?' <span class="stk">stock</span>':''}</div></div>`).join('')||'<span class="sub">Sin prendas</span>'}</div></div>`; }).join('')}
+  <h3>Prendas a separar</h3>
+  <table><tr><th>Código</th><th>Prenda</th><th>Color</th><th>Origen</th><th>Looks</th></tr>
+  ${separar.map(p=>`<tr><td><b>${e(p.code||'—')}</b></td><td>${e(p.name||'')}</td><td>${e(p.color||'')}</td><td>${p.tipo==='stock'?'Stock':'Drop'}</td><td>${e(p.looks.join(', '))}</td></tr>`).join('')}</table>
+  </body></html>`;
+  const w=window.open('','_blank');
+  if(!w){ showToast('El navegador bloqueó la ventana — permití ventanas emergentes'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
 function ocultarTabsMenosActiva(activo){
-  ['tab-diseno','tab-fabrica','tab-talleres','tab-pendientes','tab-resumen','tab-peque','tab-telas','tab-actividad','tab-estampas','tab-logistica','tab-web','tab-costeo','tab-rendimiento','tab-cortes','tab-comerc','tab-histart'].forEach(id=>{
+  ['tab-diseno','tab-fabrica','tab-talleres','tab-pendientes','tab-resumen','tab-peque','tab-telas','tab-actividad','tab-estampas','tab-logistica','tab-web','tab-costeo','tab-rendimiento','tab-cortes','tab-comerc','tab-histart','tab-drop'].forEach(id=>{
     document.getElementById(id).classList.toggle('hidden', id!==activo);
   });
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
@@ -21881,6 +22264,11 @@ document.getElementById('tab-btn-telas').onclick=function(){
   ocultarTabsMenosActiva('tab-telas');
   this.classList.add('active');
   if(tsVista.modo!=='form') renderTelasStock();
+};
+document.getElementById('tab-btn-drop').onclick=function(){
+  ocultarTabsMenosActiva('tab-drop');
+  this.classList.add('active');
+  renderDrop();
 };
 document.getElementById('tab-btn-histart').onclick=function(){
   ocultarTabsMenosActiva('tab-histart');

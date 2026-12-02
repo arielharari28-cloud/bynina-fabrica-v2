@@ -207,6 +207,16 @@
   .dr-sw small{color:var(--text3);font-size:10.5px}.dr-sw.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600}.dr-sw.off{opacity:.45;cursor:default}
   .dr-dot{width:13px;height:13px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.18);flex-shrink:0}
   .dr-tray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:30px}
+  .dr-pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .dr-pc{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;font-size:12px}
+  .dr-pc.pick{outline:2px solid var(--accent);outline-offset:-1px}
+  .dr-pc-f{height:160px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden}.dr-pc-f img{width:100%;height:100%;object-fit:cover}
+  .dr-pc-t{padding:6px 8px 8px;line-height:1.35}
+  .dr-pc .dr-x{position:absolute;top:4px;right:6px;background:var(--surface);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
+  .dr-tg{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;margin-top:4px}.dr-tg.ok{background:#e3efe7;color:#2d6a4f}.dr-tg.sl{background:#fbeedd;color:#8a5a12}.dr-tg.nf{background:#f3e3e6;color:#9B5C6B}
+  .dr-pick-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .dr-nl-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-top:6px;font-size:12.5px}
+  .dr-nl-img{width:38px;height:48px;border-radius:5px;background:var(--surface2);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center}.dr-nl-img img{width:100%;height:100%;object-fit:cover}
   .dr-pz{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px 4px 5px;border-radius:20px;background:var(--surface);border:1px solid var(--border);cursor:pointer}
   .dr-pz.pick{outline:2px solid var(--accent)}.dr-ok{color:var(--accent);font-weight:700}.dr-x{color:var(--danger);cursor:pointer;font-weight:700;padding:0 2px}
   .dr-btn{font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--accent);color:var(--accent);background:var(--surface);cursor:pointer;font-family:inherit}.dr-btn.pri{background:var(--accent);color:#fff}
@@ -21905,7 +21915,7 @@ const DROP_EDITORES=['ariel','noelia','caro'];
 let dropDias=20, dropOrigen='todo', dropFiltro='todos', dropBuscar='';
 let dropData={sel:{},looks:{}}, dropLookActual=null, dropPicked=null;
 let dropStockOpen=false, dropStockBuscar='', dropStockData=null, dropStockAct='', dropStockCargando=false;
-let dropVerFotografiados=false, dropSemanasAbiertas={}, dropFuente='stock';
+let dropVerFotografiados=false, dropSemanasAbiertas={}, dropFuente='stock', dropVerNoLlego=true;
 db.ref('fabrica_v5/drop').on('value',snap=>{
   const v=snap.val()||{};
   dropData={sel:v.sel||{},looks:v.looks||{}};
@@ -21983,10 +21993,33 @@ function dropLooksOrdenados(){
   return Object.entries(dropData.looks||{}).sort((a,b)=>(a[1].creado||0)-(b[1].creado||0));
 }
 function dropLookActivo(){
-  const abiertos=dropLooksOrdenados().filter(([,l])=>!l.fotografiado);
-  if(dropLookActual&&dropData.looks[dropLookActual]&&!dropData.looks[dropLookActual].fotografiado) return dropLookActual;
+  const abiertos=dropLooksOrdenados().filter(([,l])=>!l.fotografiado&&!l.nollego);
+  if(dropLookActual&&dropData.looks[dropLookActual]&&!dropData.looks[dropLookActual].fotografiado&&!dropData.looks[dropLookActual].nollego) return dropLookActual;
   dropLookActual=abiertos.length?abiertos[abiertos.length-1][0]:null;
   return dropLookActual;
+}
+// Foto por código: entrega de Logística (cualquier fecha) o ficha de fábrica
+function dropFotoMapa(arts){
+  const m=dropFotosFabrica();
+  (arts||[]).forEach(a=>{ if(a.foto) m[a.code.toUpperCase()]=a.foto; });
+  return m;
+}
+// Nombre del look (por fotografiar o no se llegó) en el que está cada prenda elegida
+function dropLookDePieza(){
+  const m={};
+  dropLooksOrdenados().forEach(([,l])=>{ if(l.fotografiado) return; Object.values(l.piezas||{}).forEach(p=>{ if(p&&p.tipo==='drop'){ const k=dropKey(p.code,p.color); if(!m[k]) m[k]=(l.n||'Look')+(l.nollego?' · no se llegó':''); } }); });
+  return m;
+}
+function dropNoLlegoSel(k,v){
+  if(!dropPuedeEditar()||!dropData.sel[k]) return;
+  db.ref(`fabrica_v5/drop/sel/${k}`).update({nofoto:v||null,nofoto_ts:v?Date.now():null,nofoto_por:v?quienSoy():null});
+  if(dropPicked===k) dropPicked=null;
+}
+function dropNoLlegoLook(lid,v){
+  if(!dropPuedeEditar()) return;
+  db.ref(`fabrica_v5/drop/looks/${lid}`).update({nollego:v||null,nollego_ts:v?Date.now():null,nollego_por:v?quienSoy():null});
+  if(v&&dropLookActual===lid) dropLookActual=null;
+  if(v) showToast('Queda en "No se llegaron a fotear" para la próxima sesión');
 }
 function dropPiezasEnLooks(){
   const s={};
@@ -22007,9 +22040,11 @@ function renderDrop(){
   const elegidoArt=a=>a.colores.some(([c])=>dropData.sel[dropKey(a.code,c)]);
   if(dropFiltro==='sin') arts=arts.filter(a=>!elegidoArt(a));
   if(dropFiltro==='con') arts=arts.filter(elegidoArt);
-  const selArr=Object.entries(dropData.sel||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+  const selTodos=Object.entries(dropData.sel||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+  const selArr=selTodos.filter(([,s])=>!s.nofoto), selNoFoto=selTodos.filter(([,s])=>s.nofoto);
   const enLooks=dropPiezasEnLooks();
   const sinLook=selArr.filter(([k])=>!enLooks[k]).length;
+  const fotoDe=dropFotoMapa(todos);
   const chip=(on,txt,fn)=>`<button class="dr-chip${on?' on':''}" onclick="${fn}">${txt}</button>`;
   let h=`<div class="dr-wrap">
   <div class="dr-filtros">
@@ -22060,12 +22095,23 @@ function renderDrop(){
   const act=dropLookActivo();
   const actN=act&&dropData.looks[act]?dropData.looks[act].n:'';
   h+=`<div class="dr-sec"><span><b>Elegidos para fotos</b> · ${selArr.length?'tocá una prenda y sumala al look':'elegí colores en las tarjetas de arriba'}</span><span>${selArr.length?(sinLook?sinLook+' sin look':'todos en algún look'):''}</span></div>`;
-  h+=`<div class="dr-tray">${selArr.map(([k,s])=>`<span class="dr-pz${dropPicked===k?' pick':''}" ${puede?`onclick="dropPicked=dropPicked==='${dropJs(k)}'?null:'${dropJs(k)}';renderDrop()"`:''}>${dropDot(s.color)}<b>${dropEsc(s.code)}</b> ${dropEsc(String(s.name||'').split(' ').slice(0,3).join(' '))} · ${dropEsc(s.color)}${enLooks[k]?' <span class="dr-ok">✓</span>':''}${puede?` <span class="dr-x" title="Sacar de elegidos" onclick="event.stopPropagation();dropQuitarSel('${dropJs(k)}')">×</span>`:''}</span>`).join('')}
-    ${dropPicked&&dropData.sel[dropPicked]&&puede?`<button class="dr-btn pri" onclick="dropSumarPicked()">Sumar al ${act?dropEsc(actN):'look nuevo'}</button>`:''}</div>`;
+  const lookDe=dropLookDePieza();
+  h+=`<div class="dr-pgrid">${selArr.map(([k,s])=>{
+    const f=s.foto||fotoDe[String(s.code||'').toUpperCase()]||'';
+    const ln=lookDe[k];
+    return `<div class="dr-pc${dropPicked===k?' pick':''}" ${puede?`onclick="dropPicked=dropPicked==='${dropJs(k)}'?null:'${dropJs(k)}';renderDrop()"`:''}>
+      <div class="dr-pc-f">${f?`<img src="${dropEsc(f)}" loading="lazy" alt="">`:dropDot(s.color)}</div>
+      <div class="dr-pc-t"><b>${dropEsc(s.code)}</b> ${dropEsc(String(s.name||'').split(' ').slice(0,3).join(' '))}<br>${dropDot(s.color)}${dropEsc(s.color)}<br>${ln?`<span class="dr-tg ok">${dropEsc(ln)}</span>`:'<span class="dr-tg sl">sin look</span>'}</div>
+      ${puede?`<span class="dr-x" title="Sacar de elegidos" onclick="event.stopPropagation();dropQuitarSel('${dropJs(k)}')">×</span>`:''}
+    </div>`;}).join('')}</div>`;
+  if(dropPicked&&dropData.sel[dropPicked]&&!dropData.sel[dropPicked].nofoto&&puede){
+    const ps=dropData.sel[dropPicked];
+    h+=`<div class="dr-pick-acc"><button class="dr-btn pri" onclick="dropSumarPicked()">Sumar ${dropEsc(ps.code)} ${dropEsc(ps.color)} al ${act?dropEsc(actN):'look nuevo'}</button><button class="dr-btn" style="color:#9B5C6B" onclick="dropNoLlegoSel('${dropJs(dropPicked)}',true)">No se llegó a fotear</button></div>`;
+  }
 
   // ---- Looks ----
-  const looks=dropLooksOrdenados(), abiertos=looks.filter(([,l])=>!l.fotografiado), fotog=looks.filter(([,l])=>l.fotografiado);
-  h+=`<div class="dr-sec"><span><b>Looks</b> · ${abiertos.length} por fotografiar${fotog.length?' · '+fotog.length+' fotografiado'+(fotog.length!==1?'s':''):''}</span><span class="dr-acc">
+  const looks=dropLooksOrdenados(), abiertos=looks.filter(([,l])=>!l.fotografiado&&!l.nollego), fotog=looks.filter(([,l])=>l.fotografiado), nollego=looks.filter(([,l])=>!l.fotografiado&&l.nollego);
+  h+=`<div class="dr-sec"><span><b>Looks</b> · ${abiertos.length} por fotografiar${nollego.length?' · '+nollego.length+' no se llegó':''}${fotog.length?' · '+fotog.length+' fotografiado'+(fotog.length!==1?'s':''):''}</span><span class="dr-acc">
     ${puede?`<button class="dr-btn" onclick="dropStockOpen=!dropStockOpen;if(dropStockOpen&&dropFuente==='stock')dropCargarStock();renderDrop()">+ Prenda de stock / anterior</button><button class="dr-btn" onclick="dropNuevoLook()">+ Nuevo look</button>`:''}
     <button class="dr-btn" onclick="dropListaSesion()">🖨 Lista de la sesión</button></span></div>`;
   if(dropStockOpen&&puede) h+=dropStockHtml(act,actN);
@@ -22075,10 +22121,25 @@ function renderDrop(){
       <div class="dr-look-h">${puede&&!l.fotografiado?`<input class="dr-look-n" value="${dropEsc(l.n||'Look')}" onclick="event.stopPropagation()" onchange="dropRenombrar('${id}',this.value)">`:`<b>${dropEsc(l.n||'Look')}</b>`}<span class="dr-sub">${pz.length} prenda${pz.length!==1?'s':''}</span></div>
       <div class="dr-look-fotos">${pz.length?pz.map(([,p])=>`<div class="dr-lf${p.tipo==='stock'||p.tipo==='anterior'?' stk':''}">${p.foto?`<img src="${dropEsc(p.foto)}" loading="lazy" alt="">`:dropDot(p.color)}</div>`).join(''):`<div class="dr-sub">${id===act?'Vacío — tocá prendas de Elegidos o sumá de stock':'Vacío'}</div>`}</div>
       ${pz.map(([pid,p])=>`<div class="dr-lp">${dropDot(p.color)}<span><b>${dropEsc(p.code||'')}</b> ${dropEsc(p.name||'')} · ${dropEsc(p.color||'')}${p.tipo==='stock'?' <span class="dr-tag-stk">stock</span>':p.tipo==='anterior'?' <span class="dr-tag-stk">anterior</span>':''}</span>${puede&&!l.fotografiado?`<span class="dr-x" onclick="event.stopPropagation();dropQuitarPieza('${id}','${pid}')">×</span>`:''}</div>`).join('')}
-      ${puede?`<div class="dr-look-acc"><button class="dr-btn-sm" onclick="event.stopPropagation();dropFotografiado('${id}',${!l.fotografiado})">${l.fotografiado?'↩ Volver a por fotografiar':'✓ Fotografiado'}</button><button class="dr-btn-sm del" onclick="event.stopPropagation();dropBorrarLook('${id}')">Borrar</button></div>`:''}
+      ${puede?`<div class="dr-look-acc"><button class="dr-btn-sm" onclick="event.stopPropagation();dropFotografiado('${id}',${!l.fotografiado})">${l.fotografiado?'↩ Volver a por fotografiar':'✓ Fotografiado'}</button>${l.fotografiado?'':`<button class="dr-btn-sm del" onclick="event.stopPropagation();dropNoLlegoLook('${id}',true)">No se llegó</button>`}<button class="dr-btn-sm del" onclick="event.stopPropagation();dropBorrarLook('${id}')">Borrar</button></div>`:''}
     </div>`;
   };
   h+=`<div class="dr-looks">${abiertos.map(lookCard).join('')||'<div class="dr-vacio">Todavía no hay looks. Elegí colores y tocá "+ Nuevo look".</div>'}</div>`;
+  const nNL=nollego.length+selNoFoto.length;
+  if(nNL){
+    h+=`<div class="dr-sem" onclick="dropVerNoLlego=!dropVerNoLlego;renderDrop()"><span>${dropVerNoLlego?'▾':'▸'} <b style="color:#9B5C6B">No se llegaron a fotear (${nNL})</b></span><span>quedan para la próxima sesión</span></div>`;
+    if(dropVerNoLlego){
+      const fecha=ts=>ts?' · sesión '+dropFechaDia(ts):'';
+      nollego.forEach(([id,l])=>{
+        const pz=Object.values(l.piezas||{}).sort((a,b)=>(a.ts||0)-(b.ts||0));
+        h+=`<div class="dr-nl-row">${pz.slice(0,5).map(p=>`<div class="dr-nl-img">${p.foto?`<img src="${dropEsc(p.foto)}" loading="lazy" alt="">`:dropDot(p.color)}</div>`).join('')}<span style="flex:1"><b>${dropEsc(l.n||'Look')}</b> · ${pz.length} prenda${pz.length!==1?'s':''}<span class="dr-sub">${fecha(l.nollego_ts)}</span></span>${puede?`<button class="dr-btn-sm" onclick="dropNoLlegoLook('${id}',false)">↩ Próxima sesión</button><button class="dr-btn-sm del" onclick="dropBorrarLook('${id}')">Borrar</button>`:''}</div>`;
+      });
+      selNoFoto.forEach(([k,s])=>{
+        const f=s.foto||fotoDe[String(s.code||'').toUpperCase()]||'';
+        h+=`<div class="dr-nl-row"><div class="dr-nl-img">${f?`<img src="${dropEsc(f)}" loading="lazy" alt="">`:dropDot(s.color)}</div><span style="flex:1"><b>${dropEsc(s.code)}</b> ${dropEsc(s.name||'')} · ${dropEsc(s.color)}<span class="dr-sub">${fecha(s.nofoto_ts)}</span></span>${puede?`<button class="dr-btn-sm" onclick="dropNoLlegoSel('${dropJs(k)}',false)">↩ Volver a elegidos</button><button class="dr-btn-sm del" onclick="dropQuitarSel('${dropJs(k)}')">Sacar</button>`:''}</div>`;
+      });
+    }
+  }
   if(fotog.length){
     h+=`<div class="dr-sem" onclick="dropVerFotografiados=!dropVerFotografiados;renderDrop()"><span>${dropVerFotografiados?'▾':'▸'} Fotografiados (${fotog.length})</span></div>`;
     if(dropVerFotografiados) h+=`<div class="dr-looks">${fotog.slice().reverse().map(lookCard).join('')}</div>`;
@@ -22132,7 +22193,7 @@ function dropQuitarPieza(lid,pid){ if(dropPuedeEditar()) db.ref(`fabrica_v5/drop
 function dropRenombrar(lid,n){ if(dropPuedeEditar()) db.ref(`fabrica_v5/drop/looks/${lid}/n`).set(String(n||'').trim()||'Look'); }
 function dropFotografiado(lid,v){
   if(!dropPuedeEditar()) return;
-  db.ref(`fabrica_v5/drop/looks/${lid}`).update({fotografiado:v,fotografiado_ts:v?Date.now():null,fotografiado_por:v?quienSoy():null});
+  db.ref(`fabrica_v5/drop/looks/${lid}`).update({fotografiado:v,fotografiado_ts:v?Date.now():null,fotografiado_por:v?quienSoy():null,nollego:null,nollego_ts:null,nollego_por:null});
   if(v&&dropLookActual===lid) dropLookActual=null;
 }
 function dropBorrarLook(lid){
@@ -22206,7 +22267,7 @@ function dropSumarStock(idx,color){
 
 // ---- Lista de la sesión (imprimible / PDF) ----
 function dropListaSesion(){
-  const looks=dropLooksOrdenados().filter(([,l])=>!l.fotografiado);
+  const looks=dropLooksOrdenados().filter(([,l])=>!l.fotografiado&&!l.nollego);
   if(!looks.length){ showToast('No hay looks por fotografiar'); return; }
   const e=dropEsc;
   const agg={};

@@ -5413,6 +5413,14 @@ function etapaSalida(secId,itemId,id){
   logActivity('Salida a etapa del recorrido',`${item.code||''}: ${n}u a ${etapaLabel(e)} · ${e.taller}`);
   showToast(`📤 Salió a ${e.taller}`);
 }
+// Dic 2026: el avío puede ponerse después de confección (ej. botón en plancha). Antes de cargar
+// la entrega de una etapa posterior, si el corte sigue con avío pendiente se avisa para que no
+// salga sin el avío. Devuelve false si el usuario cancela.
+function confirmarSinAvioPendiente(item,queEntrega){
+  const pend=Object.values(item.avios||{}).filter(a=>a&&!a.recibido);
+  if(!pend.length) return true;
+  return confirm(`⚠️ El corte ${item.numero_corte||item.code||''} sigue con avío pendiente: ${pend.map(a=>a.nombre).join(', ')}.\n\n¿${queEntrega} igual, sin el avío?`);
+}
 function etapaEntrega(secId,itemId,id){
   const item=sectionsData[secId].items[itemId], e=(item.etapas||{})[id]; if(!e) return;
   if(!puedeCargarEntregaTaller(item)){ sinPermisoIngreso('talleres'); return; }
@@ -5422,6 +5430,7 @@ function etapaEntrega(secId,itemId,id){
     const primera=etapasPendientes(item,'despues')[0];
     if(primera&&primera[0]!==id&&!confirm(`Antes en el recorrido está ${etapaLabel(primera[1])} · ${primera[1].taller}, que todavía no entregó. ¿Cargar igual esta entrega?`)) return;
   }
+  if(e.momento==='despues'&&!confirmarSinAvioPendiente(item,`Cargar la entrega de ${e.taller}`)) return;
   const fecha=pedirFechaEntrega(`¿Qué fecha entregó ${e.taller} (${etapaLabel(e)})?`);
   if(fecha===null) return;
   const extra={taller:e.taller,proceso:'terminacion',proceso_detalle:etapaLabel(e).replace(/^\S+\s/,''),etapa_tipo:e.tipo,etapa_momento:e.momento};
@@ -5501,6 +5510,9 @@ function buildTallerCardHtml(f,idx,total,queFalta){
   } else if(secId==='s6'){
     // En taller esperando avío: el paso es marcar el avío recibido (con fecha) — pasa solo a "En taller".
     if(puedeAvioRecibido()) acts.push(`<button class="btn-advance" onclick="event.stopPropagation();avioRecibidoDesdeTalleres('${secId}','${itemId}')">📦 Marcar avío recibido</button>`);
+    // Dic 2026: el avío muchas veces se pone después del taller (ej. botón en plancha), así que
+    // el avío pendiente NO bloquea la entrega de confección — queda como marca y sigue el recorrido.
+    if(puedeCargarEntregaTaller(it)) acts.push(`<button class="btn-advance" onclick="event.stopPropagation();marcarEntregadoCorte('${secId}','${itemId}')">✅ Entregado → ${destinoEntregaLabel(it)}</button>`);
   } else if(secId==='sFIN'){
     // En taller: la entrega respeta el recorrido (terminación / estampado / revisión) y pasa por Logística.
     if(it.retirado_taller&&puedeCargarEntregaTaller(it)) acts.push(`<button class="btn-advance" onclick="event.stopPropagation();marcarEntregadoCorte('${secId}','${itemId}')">✅ Entregado → ${destinoEntregaLabel(it)}</button>`);
@@ -5637,6 +5649,7 @@ function marcarEntregadoTerminacion(secId,itemId){
     talleres=[t.trim()];
   }
   if(talleres.length>1&&!confirm(`Los pasos los hicieron talleres distintos (${talleres.join(', ')}). Se va a cargar una sola entrega a nombre de "${talleres.join(' + ')}" — después separala a mano en Facturación. ¿Seguimos?`)) return;
+  if(!confirmarSinAvioPendiente(item,`Cargar la entrega de ${talleres.join(' + ')}`)) return;
   const fechaFinal=pedirFechaEntrega(`¿Qué fecha entregó ${talleres.join(' + ')}?`);
   if(fechaFinal===null) return;
   continuarDespuesDeTaller(secId,itemId,fechaFinal,{

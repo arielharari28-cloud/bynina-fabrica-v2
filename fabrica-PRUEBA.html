@@ -16410,7 +16410,9 @@ function logiAbrirNuevaEntregaCorte(){
   // manual "Entregado" quedaba sin forma de abrirle el conteo (nunca aparecía en esta lista).
   // Después de la primera entrega el corte pasa a Revisión Final (o Mejora / Producto perfecto),
   // pero puede seguir teniendo prendas en el taller (entrega parcial): también se buscan ahí.
-  const secsIds=['sFIN',SEC_ESTAMPADO_TALLER,SEC_TALLER_TERMINACION,...['revision_final','mejora','producto_perfecto'].map(getSectionIdByTipo)].filter(Boolean);
+  // Dic 2026: también 's6' (en taller · falta avío): el avío se pone después del taller y no debe
+  // impedir abrir la entrega de confección desde Logística.
+  const secsIds=['sFIN','s6',SEC_ESTAMPADO_TALLER,SEC_TALLER_TERMINACION,...['revision_final','mejora','producto_perfecto'].map(getSectionIdByTipo)].filter(Boolean);
   const SEC_TAG={[SEC_ESTAMPADO_TALLER]:' · en Estampado',[SEC_TALLER_TERMINACION]:' · en Terminación'};
   let candidatos=[];
   secsIds.forEach(secId=>{

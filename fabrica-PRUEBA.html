@@ -18278,6 +18278,11 @@ function logiRenderDetail(id){
     const puedeReabrir=(currentUser==='emir'||currentUser==='ariel'||pqMS);
     html += `<div style="text-align:center;margin-top:10px;color:#2e7d4f;font-weight:700;font-size:13px">${it.sigue_a_estampado?`✅ Controlado — facturable a ${it.taller||'el taller'} · sigue a ${utEsc(it.sigue_a||'Estampado')} (se divide con la última entrega)`:logiEsMinisur(it)?`✅ Controlado — Mini Sur: facturable a ${utEsc(it.taller||'el taller')}, va al cliente (no se divide ni se comercializa)`:'✅ Conteo cerrado'}</div>` +
       (puedeReabrir?`<div style="text-align:center;margin-top:8px"><button class="btn-sm" onclick="logiReabrirConteo('${id}')">🔓 Reabrir conteo</button></div>`:'');
+  } else if(it.estado==='pendiente_dividir'){
+    // Control ya cerrado: no se vuelve a mostrar "Cerrar control" (antes quedaba el mismo botón).
+    const puedeReabrir=(currentUser==='emir'||currentUser==='ariel'||currentUser==='noelia'||pqMS);
+    html += `<div style="text-align:center;margin-top:10px;color:#2e7d4f;font-weight:700;font-size:13px">✅ Control cerrado${it.control_cerrado_por?` por ${utEsc(USER_DISPLAY[it.control_cerrado_por]||it.control_cerrado_por)}`:''} — queda pendiente dividir</div>` +
+      (puedeReabrir?`<div style="text-align:center;margin-top:8px"><button class="btn-sm" onclick="logiReabrirConteo('${id}')">🔓 Reabrir control</button></div>`:'');
   } else {
     const avisoControl = totalPorControlar>0 ? `<div style="text-align:center;font-size:12px;color:#b8860b;margin-bottom:6px">Faltan controlar ${totalPorControlar} prenda${totalPorControlar!==1?'s':''} (contadas pero sin clasificar en OK/Detalle/Fallado)</div>`
       : totalPorControlar<0 ? `<div style="text-align:center;font-size:12px;color:#b0392f;margin-bottom:6px">⚠️ Hay ${-totalPorControlar} prenda${-totalPorControlar!==1?'s':''} clasificada${-totalPorControlar!==1?'s':''} de más respecto de lo contado — revisá esas filas</div>` : '';

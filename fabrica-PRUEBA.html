@@ -18146,13 +18146,15 @@ function logiRenderDetail(id){
 
   const filas = Object.entries(it.grilla||{});
   const cerrado = it.estado==='cerrado';
-  const canEditarGrilla = !cerrado && (currentUser==='emir' || currentUser==='ariel' || currentUser==='noelia' || pqMS); // nov 2026: Noelia carga talles/colores (ej. prendas de proveedor)
+  // dic 2026: con el control cerrado (Pendiente dividir) la grilla queda bloqueada hasta que se reabra.
+  const bloqueado = cerrado || it.estado==='pendiente_dividir';
+  const canEditarGrilla = !bloqueado && (currentUser==='emir' || currentUser==='ariel' || currentUser==='noelia' || pqMS); // nov 2026: Noelia carga talles/colores (ej. prendas de proveedor)
   // El "esperado" viene de las capas/rollos que se cargaron en Orden de corte para ese ítem —
   // si hubo un error de carga (ej: quedó el total del corte entero en vez de la parte de esa
   // estampa), Ariel/Stef lo corrigen acá directo. Emir no edita directo — pide el cambio (con
   // motivo) y Ariel/Stef lo aprueban o rechazan desde la misma fila.
-  const canEditarEsperado = !cerrado && (currentUser==='ariel' || currentUser==='stef');
-  const canSolicitarEsperado = !cerrado && (currentUser==='emir' || currentUser==='noelia' || pqMS);
+  const canEditarEsperado = !bloqueado && (currentUser==='ariel' || currentUser==='stef');
+  const canSolicitarEsperado = !bloqueado && (currentUser==='emir' || currentUser==='noelia' || pqMS);
   // Faltante del taller (nov 2026): lo que el taller avisa que NO va a entregar (faltó tela, se
   // perdieron piezas). Sale del saldo, así el corte no queda colgado en "Entrega parcial". Lo cargan
   // Ariel y Noelia (todo) y Peque (Mini Sur); también con el control cerrado, porque muchas veces
@@ -18186,7 +18188,7 @@ function logiRenderDetail(id){
       const tieneNotaDetalle = f.notas && Object.values(f.notas).some(n=>n.tipo==='detalle');
       const tieneNotaFallado = f.notas && Object.values(f.notas).some(n=>n.tipo==='fallado');
       const tieneNotaFalladoTela = f.notas && Object.values(f.notas).some(n=>n.tipo==='fallado_tela');
-      const inputAttr = cerrado ? 'disabled' : '';
+      const inputAttr = bloqueado ? 'disabled' : '';
       totalEsperado+=(f.esperado||0); totalContado+=contado; totalOk+=(f.ok||0); totalDetalle+=(f.detalle||0); totalFallado+=(f.fallado||0); totalFalladoTela+=(f.fallado_tela||0);
       totalSaldo+=(f.esperado?saldo:0); totalPorControlar+=porControlar;
       const solicitud=f.solicitud_esperado;
@@ -18214,15 +18216,15 @@ function logiRenderDetail(id){
         <td><input type="number" min="0" class="logi-in-ok" value="${f.ok||0}" ${inputAttr} onchange="logiSetConteo('${id}','${key}','ok',this.value)"></td>
         <td>
           <input type="number" min="0" class="logi-in-detalle" value="${f.detalle||0}" ${inputAttr} onchange="logiSetConteo('${id}','${key}','detalle',this.value)">
-          ${cerrado?'':`<button class="logi-note-btn ${tieneNotaDetalle?'has-note':''}" title="Motivo" onclick="logiEditarNota('${id}','${key}','detalle')">📝</button>`}
+          ${bloqueado?'':`<button class="logi-note-btn ${tieneNotaDetalle?'has-note':''}" title="Motivo" onclick="logiEditarNota('${id}','${key}','detalle')">📝</button>`}
         </td>
         <td class="c-ft">
           <input type="number" min="0" class="logi-in-fallado" value="${f.fallado||0}" ${inputAttr} onchange="logiSetConteo('${id}','${key}','fallado',this.value)">
-          ${cerrado?'':`<button class="logi-note-btn ${tieneNotaFallado?'has-note':''}" title="Motivo" onclick="logiEditarNota('${id}','${key}','fallado')">📝</button>`}
+          ${bloqueado?'':`<button class="logi-note-btn ${tieneNotaFallado?'has-note':''}" title="Motivo" onclick="logiEditarNota('${id}','${key}','fallado')">📝</button>`}
         </td>
         <td>
           <input type="number" min="0" class="logi-in-fallado-tela" value="${f.fallado_tela||0}" ${inputAttr} onchange="logiSetConteo('${id}','${key}','fallado_tela',this.value)">
-          ${cerrado?'':`<button class="logi-note-btn ${tieneNotaFalladoTela?'has-note':''}" title="Motivo" onclick="logiEditarNota('${id}','${key}','fallado_tela')">📝</button>`}
+          ${bloqueado?'':`<button class="logi-note-btn ${tieneNotaFalladoTela?'has-note':''}" title="Motivo" onclick="logiEditarNota('${id}','${key}','fallado_tela')">📝</button>`}
         </td>
         <td class="c-falt">${faltanteCell}</td>
         <td class="c-saldo" style="font-weight:700;color:${saldo<0?'#b0392f':(saldo===0&&f.esperado?'#2e7d4f':'var(--text2)')}">${f.esperado?saldo:'—'}</td>
@@ -18254,8 +18256,8 @@ function logiRenderDetail(id){
   }
   document.getElementById('logi-rows-container').innerHTML = rowsHtml +
     (canEditarGrilla ? `<button class="btn-sm" style="margin-top:10px" onclick="logiOpenGridModal('${id}')">${filas.length?'+ Cargar más talles/colores':'+ Cargar talles/colores'}</button>` : '') +
-    (!cerrado && filas.length ? `<button class="btn-sm" style="margin-top:10px;margin-left:8px" onclick="logiOpenContadoGridModal('${id}')">🔢 Cargar conteo por grilla</button>` : '') +
-    (!cerrado && filas.length ? `<button class="btn-sm" style="margin-top:10px;margin-left:8px" onclick="logiOpenClasifGridModal('${id}')">🔢 Cargar OK/Detalle/Fallado por grilla</button>` : '');
+    (!bloqueado && filas.length ? `<button class="btn-sm" style="margin-top:10px;margin-left:8px" onclick="logiOpenContadoGridModal('${id}')">🔢 Cargar conteo por grilla</button>` : '') +
+    (!bloqueado && filas.length ? `<button class="btn-sm" style="margin-top:10px;margin-left:8px" onclick="logiOpenClasifGridModal('${id}')">🔢 Cargar OK/Detalle/Fallado por grilla</button>` : '');
 
   const totalClasificadas = totalOk+totalDetalle+totalFallado+totalFalladoTela;
   const puedeCerrar = !cerrado && filas.length>0 && totalContado>0 && totalPorControlar===0 && faltanteSinMotivo===0;

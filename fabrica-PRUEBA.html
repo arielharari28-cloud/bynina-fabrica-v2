@@ -1120,17 +1120,13 @@
       <button class="tab active" id="tab-btn-diseno">Diseño</button>
       <button class="tab" id="tab-btn-fabrica">Fábrica</button>
       <button class="tab" id="tab-btn-talleres">Talleres</button>
-      <button class="tab" id="tab-btn-pendientes">Pendientes</button>
-      <button class="tab hidden" id="tab-btn-resumen">📋 Resumen del día</button>
       <button class="tab hidden" id="tab-btn-peque">📋 Mi día</button>
       <button class="tab hidden" id="tab-btn-telas">🧵 Telas</button>
-      <button class="tab" id="tab-btn-actividad">Actividad</button>
       <button class="tab" id="tab-btn-estampas">🎨 Estampas</button>
       <button class="tab" id="tab-btn-logistica">📦 Logística</button>
       <button class="tab hidden" id="tab-btn-web">🌐 Web</button>
       <button class="tab hidden" id="tab-btn-comerc">🛒 Comercializar</button>
       <button class="tab hidden" id="tab-btn-costeo">💰 Costeo</button>
-      <button class="tab hidden" id="tab-btn-rendimiento">📊 Rendimiento</button>
       <button class="tab hidden" id="tab-btn-cortes">📋 Cortes</button>
       <button class="tab hidden" id="tab-btn-histart">📜 Historial artículo</button>
       <button class="tab hidden" id="tab-btn-drop">📸 Drop</button>
@@ -1157,28 +1153,10 @@
       <div id="resumen-pipeline-talleres"></div>
       <div id="sections-container-talleres"><div class="loading">Conectando...</div></div>
     </div>
-    <div id="tab-pendientes" class="hidden">
-      <div id="marca-filter-bar-pendientes" style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap"></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <span style="font-size:12px;color:var(--text2)">Agrupar por:</span>
-        <div style="display:flex;gap:6px" id="pend-agrupar-selector">
-          <button class="btn-sm hidden" id="pend-btn-tablero" data-modo="tablero" onclick="pendSetAgrupar('tablero')">📋 Tablero</button>
-          <button class="btn-sm" data-modo="empleado" onclick="pendSetAgrupar('empleado')">🧍 Por persona</button>
-          <button class="btn-sm" data-modo="tarea" onclick="pendSetAgrupar('tarea')">👉 Tarea pendiente</button>
-          <button class="btn-sm" data-modo="sector" onclick="pendSetAgrupar('sector')">🗂️ Sector</button>
-        </div>
-        <span style="flex:1"></span>
-        <button class="btn-sm pend-expandir-btn" style="display:none" onclick="pendExpandirTodo(true)">⬇ Desplegar todo</button>
-        <button class="btn-sm pend-expandir-btn" style="display:none" onclick="pendExpandirTodo(false)">⬆ Colapsar todo</button>
-      </div>
-      <div id="pendientes-list"><div class="loading">Cargando...</div></div>
-    </div>
-    <div id="tab-resumen" class="hidden"><div id="resumen-content"><div class="loading">Cargando...</div></div></div>
     <div id="tab-peque" class="hidden"><div id="peque-content"><div class="loading">Cargando...</div></div></div>
     <div id="tab-telas" class="hidden"><div id="telas-content"><div class="loading">Cargando...</div></div></div>
     <div id="tab-histart" class="hidden"><div id="histart-content"></div></div>
     <div id="tab-drop" class="hidden"><div id="drop-content"></div></div>
-    <div id="tab-actividad" class="hidden"><div id="actividad-list"><div class="loading">Cargando...</div></div></div>
     <div id="tab-estampas" class="hidden">
       <div class="est-stats-bar" id="estampas-stats"></div>
       <div class="est-toolbar">
@@ -1279,14 +1257,6 @@
         <div id="costeo-list"><div class="loading">Cargando...</div></div>
       </div>
       <div id="costeo-detail-screen" class="hidden"></div>
-    </div>
-    <div id="tab-rendimiento" class="hidden">
-      <p style="font-size:11px;color:var(--text3);margin-bottom:14px">Se empieza a contar desde que se agregó esta pestaña — no hay forma de reconstruir quién hizo qué en fechas anteriores.</p>
-      <div style="display:flex;gap:8px;margin-bottom:14px" id="rend-modo-selector">
-        <button class="btn-sm active" data-modo="dia" onclick="rendSetModo('dia')">📅 Por día</button>
-        <button class="btn-sm" data-modo="semana" onclick="rendSetModo('semana')">🗓️ Por semana</button>
-      </div>
-      <div id="rendimiento-board"><div class="loading">Cargando...</div></div>
     </div>
     <div id="tab-cortes" class="hidden">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -3199,7 +3169,6 @@ function setFiltroMarca(marca){
   renderSections('diseno');
   renderSections('fabrica');
   renderSections('talleres');
-  if(!document.getElementById('tab-pendientes').classList.contains('hidden')) renderPendientes();
   if(typeof renderCosteoTab==='function') renderCosteoTab();
 }
 
@@ -3661,17 +3630,11 @@ function doLogin(user){
     document.getElementById('accesos-btn').classList.remove('hidden');
   }
   {
-    const tb=TB_USERS.includes(user);
-    document.getElementById('pend-btn-tablero').classList.toggle('hidden',!tb);
-    document.getElementById('tab-btn-pendientes').textContent=tb?'Tablero':'Pendientes';
-    pendAgrupar=tb?'tablero':'empleado';
-    document.querySelectorAll('#pend-agrupar-selector button').forEach(b=>b.classList.toggle('active',b.dataset.modo===pendAgrupar));
-    if(tb&&!tbEscuchando){ tbEscuchando=true; tbEscuchar(); }
+    if(TB_USERS.includes(user)&&!tbEscuchando){ tbEscuchando=true; tbEscuchar(); }
     const ing=puedeCargarIngreso();
     document.querySelectorAll('.logi-btn-ingreso').forEach(b=>b.classList.toggle('hidden',!ing));
     document.querySelectorAll('.logi-btn-aviso').forEach(b=>b.classList.toggle('hidden',ing));
     if(!ing&&quienSoy()==='peque'){ const bn=document.getElementById('logi-btn-nueva-entrega'); if(bn) bn.classList.remove('hidden'); } // Peque: entregas de Mini Sur
-    actualizarBadgeTablero();
   }
   // Stef (nov 2026): usuario acotado a Cortes y Estampas — sin buscador global (abre Diseño/Fábrica/Talleres).
   document.getElementById('global-search-btn').classList.toggle('hidden',user==='stef'||user==='caro');
@@ -4018,7 +3981,6 @@ db.ref('fabrica_v5/sections').on('value',snap=>{
     limpiarFantasmasAvio();
     backfillNotasRepetidas();
     renderSections('diseno');renderSections('fabrica');renderStats();renderAlertBanner();
-    if(!document.getElementById('tab-pendientes').classList.contains('hidden')) renderPendientes();
     if(!document.getElementById('tab-cortes').classList.contains('hidden')) renderCortesTab();
     publishPendientesResumen();
     renderMisPendientesBadge();
@@ -4039,7 +4001,6 @@ db.ref('fabrica_v5/sections').on('value',snap=>{
     if(!document.getElementById('tab-estampas').classList.contains('hidden')) renderEstampadosTab();
     // También refresca las tarjetas de fabrica: el badge "En Estampas" depende de si el corte vinculado sigue existiendo.
     renderSections('diseno');renderSections('fabrica');
-    if(!document.getElementById('tab-pendientes').classList.contains('hidden')) renderPendientes();
     publishPendientesResumen();
   });
   db.ref('fabrica_v5/modelistas').on('value',snap=>{
@@ -4111,7 +4072,6 @@ db.ref('fabrica_v5/sections').on('value',snap=>{
     try{ pqRefrescar(); }catch(e){}
     try{ revTelaMigrarHoy(); }catch(e){}
     renderNotifBadge();renderNotifPanel();
-    if(!document.getElementById('tab-actividad').classList.contains('hidden')) renderActividad();
   });
 }
 
@@ -10798,16 +10758,9 @@ let avisosLlegadaData={};
 db.ref('fabrica_v5/avisos_llegada').limitToLast(200).on('value',snap=>{
   avisosLlegadaData=snap.val()||{};
   try{ pqRefrescar(); }catch(e){}
-  actualizarBadgeTablero();
-  if(!document.getElementById('tab-pendientes').classList.contains('hidden')) renderPendientes();
 });
 function avisosLlegadaPendientes(){
   return Object.entries(avisosLlegadaData||{}).filter(([,a])=>a&&!a.resuelto_ts).map(([id,a])=>({id,...a})).sort((a,b)=>(a.ts||0)-(b.ts||0));
-}
-function actualizarBadgeTablero(){
-  const b=document.getElementById('tab-btn-pendientes'); if(!b||!TB_USERS.includes(quienSoy())) return;
-  const n=['ariel','noelia'].includes(quienSoy())?avisosLlegadaPendientes().length:0;
-  b.textContent=n?`Tablero (${n})`:'Tablero';
 }
 function resolverAvisoLlegada(id){
   db.ref(`fabrica_v5/avisos_llegada/${id}`).update({resuelto_ts:Date.now(),resuelto_por:quienSoy()});
@@ -11720,28 +11673,28 @@ function closeGlobalSearchAndGo(secId,itemId){
 }
 
 // ---- Ordenar pestañas a gusto de cada uno (se guarda en este celu/navegador, no es global) ----
-const TAB_ORDER_DEFAULT=['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-resumen','tab-btn-peque','tab-btn-telas','tab-btn-actividad','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-rendimiento','tab-btn-cortes','tab-btn-histart','tab-btn-drop'];
-const TAB_LABELS={'tab-btn-diseno':'Diseño','tab-btn-fabrica':'Fábrica','tab-btn-talleres':'Talleres','tab-btn-pendientes':'Pendientes','tab-btn-resumen':'📋 Resumen del día','tab-btn-peque':'📋 Mi día','tab-btn-telas':'🧵 Telas','tab-btn-actividad':'Actividad','tab-btn-estampas':'🎨 Estampas','tab-btn-logistica':'📦 Logística','tab-btn-web':'🌐 Web','tab-btn-comerc':'🛒 Comercializar','tab-btn-costeo':'💰 Costeo','tab-btn-rendimiento':'📊 Rendimiento','tab-btn-cortes':'📋 Cortes','tab-btn-histart':'📜 Historial artículo','tab-btn-drop':'📸 Drop'};
+const TAB_ORDER_DEFAULT=['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-peque','tab-btn-telas','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-cortes','tab-btn-histart','tab-btn-drop'];
+const TAB_LABELS={'tab-btn-diseno':'Diseño','tab-btn-fabrica':'Fábrica','tab-btn-talleres':'Talleres','tab-btn-peque':'📋 Mi día','tab-btn-telas':'🧵 Telas','tab-btn-estampas':'🎨 Estampas','tab-btn-logistica':'📦 Logística','tab-btn-web':'🌐 Web','tab-btn-comerc':'🛒 Comercializar','tab-btn-costeo':'💰 Costeo','tab-btn-cortes':'📋 Cortes','tab-btn-histart':'📜 Historial artículo','tab-btn-drop':'📸 Drop'};
 // Qué pestañas ve cada usuario — es la única fuente de verdad; ACCESOS_POR_USUARIO (el panel
 // informativo 👥) se arma en base a este mismo mapa para que nunca queden desincronizados.
 const TAB_VISIBILITY={
-  ariel:['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-resumen','tab-btn-peque','tab-btn-telas','tab-btn-actividad','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-rendimiento','tab-btn-cortes','tab-btn-histart'],
-  stef:['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-telas','tab-btn-actividad','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-rendimiento','tab-btn-cortes'],
+  ariel:['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-peque','tab-btn-telas','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-cortes','tab-btn-histart'],
+  stef:['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-telas','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-cortes'],
   // Peque ahora tiene Costeo para poder cargar/corregir Proveedor y Precio de los avíos ahí —
   // el resto de los campos de Costeo (kg, precio x kg, otros gastos, precios de venta) le
   // quedan de solo lectura igual que a cualquiera que no sea Ariel/Stef (ver canEdit en
   // renderCosteoDetail), así que no se le expone nada más de lo necesario.
   // Logística (nov 2026): Peque la ve filtrada solo en Mini Sur y la maneja de punta a punta.
-  peque:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-telas','tab-btn-actividad','tab-btn-cortes','tab-btn-costeo','tab-btn-logistica'],
-  emir:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-estampas','tab-btn-logistica','tab-btn-costeo','tab-btn-cortes','tab-btn-telas'],
-  arimoron:['tab-btn-diseno','tab-btn-fabrica','tab-btn-pendientes'],
+  peque:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-telas','tab-btn-cortes','tab-btn-costeo','tab-btn-logistica'],
+  emir:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-estampas','tab-btn-logistica','tab-btn-costeo','tab-btn-cortes','tab-btn-telas'],
+  arimoron:['tab-btn-diseno','tab-btn-fabrica'],
   nahuel:['tab-btn-logistica'],
   noemi:['tab-btn-logistica'],
   alejandro:['tab-btn-logistica'],
   // Noelia ve todas las pestañas (pediste "que vea todo") — la restricción real de que solo
   // pueda EDITAR en Diseño (y Web, que ya es abierto para cualquiera que lo vea) está resuelta
   // en renderSections(), no acá. Esto solo controla qué pestañas aparecen en el menú.
-  noelia:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-pendientes','tab-btn-telas','tab-btn-actividad','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-costeo','tab-btn-rendimiento','tab-btn-cortes'],
+  noelia:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-telas','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-costeo','tab-btn-cortes'],
   // Meli (administración): solo la pestaña de Facturación, nada más — ni siquiera ve el resto
   // de Logística, para no exponerle datos operativos que no necesita.
   meli:['tab-btn-logistica'],
@@ -11756,8 +11709,8 @@ TABS_OCULTAS.forEach(t=>{ const i=TAB_ORDER_DEFAULT.indexOf(t); if(i>=0) TAB_ORD
 // muestra en la barra; el resto de lo permitido queda en el botón "Más ▾". Quien no figura acá ve todo en la barra.
 const TAB_PRINCIPALES={
   ariel:['tab-btn-fabrica','tab-btn-talleres','tab-btn-costeo','tab-btn-comerc','tab-btn-logistica','tab-btn-telas','tab-btn-histart'],
-  noelia:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-logistica','tab-btn-histart','tab-btn-telas','tab-btn-web'],
-  peque:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-costeo','tab-btn-logistica'],
+  noelia:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-logistica','tab-btn-histart','tab-btn-web'],
+  peque:['tab-btn-peque','tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-costeo','tab-btn-logistica'],
 };
 // Ari Morón solo opera el corte: ve Fábrica con lo que tiene que cortar y sus órdenes de corte.
 TAB_VISIBILITY.arimoron=['tab-btn-fabrica'];
@@ -11826,9 +11779,7 @@ function applyTabVisibility(user){
     const contentId=firstBtnId.replace('tab-btn-','tab-');
     ocultarTabsMenosActiva(contentId);
     document.getElementById(firstBtnId).classList.add('active');
-    if(contentId==='tab-pendientes') renderPendientes();
-    else if(contentId==='tab-actividad') renderActividad();
-    else if(contentId==='tab-estampas') renderEstampadosTab();
+    if(contentId==='tab-estampas') renderEstampadosTab();
     else if(contentId==='tab-logistica') logiInit();
     else if(contentId==='tab-drop') renderDrop();
     else if(contentId==='tab-costeo'){ closeCosteoDetail(); renderCosteoTab(); }
@@ -12233,24 +12184,6 @@ function cerrarMisPendientesYIr(secId,itemId,esGrupo){
 }
 document.getElementById('mis-pendientes-btn').onclick=toggleMisPendientesPanel;
 
-function renderActividad(){
-  const c=document.getElementById('actividad-list');
-  const acts=Object.entries(actividadData).sort((a,b)=>b[1].timestamp-a[1].timestamp);
-  if(!acts.length){c.innerHTML='<div class="empty-state">Sin actividad aún</div>';return}
-  c.innerHTML=acts.map(([id,a])=>`
-    <div class="notif-item ${a.read?'':'unread'}" style="border-radius:8px;margin-bottom:6px">
-      <div class="notif-dot ${a.read?'read':''}"></div>
-      <div style="flex:1"><div class="notif-text"><strong>${a.user}</strong> — ${a.action}: ${a.details}</div>
-      <div class="notif-time">${fmtTime(a.timestamp)}</div></div>
-      ${currentUser==='ariel'&&!a.read?`<button class="notif-read-btn" onclick="markRead('${id}')">✓ Leído</button>`:''}
-    </div>`).join('');
-}
-function colorForPersonName(name){
-  const palette=['#8b4a2b','#5b4e9e','#2f6b4f','#b45309','#0e7490','#9d174d','#4d7c0f','#6d28d9'];
-  let hash=0;
-  for(let i=0;i<name.length;i++){ hash = name.charCodeAt(i) + ((hash<<5)-hash); }
-  return palette[Math.abs(hash)%palette.length];
-}
 // Galería: todas las fotos de la colección activa, separadas por tablero (Diseño / Fábrica),
 // que se pueden arrastrar libremente para reordenar. El orden queda guardado en Firebase.
 // ============ PRODUCTOS DEL MES ============
@@ -14669,15 +14602,6 @@ function publishPendientesResumen(){
 }
 
 let pendAgrupar='empleado'; // por defecto: columnas por persona
-function pendSetAgrupar(m){
-  pendAgrupar=m;
-  document.querySelectorAll('.pend-expandir-btn').forEach(b=>b.style.display=(m==='empleado'||m==='tablero')?'none':'');
-  document.querySelectorAll('#pend-agrupar-selector button').forEach(b=>b.classList.toggle('active',b.dataset.modo===m));
-  renderPendientes();
-}
-function pendExpandirTodo(abrir){
-  document.querySelectorAll('#pendientes-list details').forEach(d=>{ d.open=abrir; });
-}
 
 // Objetivo de Diseño: cuántos artículos NUEVOS hay que aprobar por mes en cada categoría, para
 // alimentar el plan de producción de temporada (armado en el Dashboard en base a facturación,
@@ -14961,28 +14885,18 @@ let tbEscuchando=false;
 let tbReuniones={};
 let tbSectorAbierto=new Set();
 let tbSoloDemorados=false;
-function tbPuedeVer(){ return TB_USERS.includes(usuarioLogueado||currentUser); }
 function tbEscuchar(){
   db.ref('fabrica_v5/reuniones').limitToLast(31).on('value',s=>{
     tbReuniones=s.val()||{};
     try{ rdRefrescar(); }catch(e){}
-    if(!document.getElementById('tab-pendientes').classList.contains('hidden')) renderPendientes();
   });
 }
 function tbHoyIso(){ return isoFechaLocal(Date.now()); }
-function tbSigHabilIso(){ return isoFechaLocal(sumarDiasHabiles(Date.now(),1)); }
 function tbIsoDeAr(s){ const ts=logiParseFechaEntregado(s); return ts?isoFechaLocal(ts):null; }
 function tbFmtIso(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return `${d}/${m}`; }
 function tbDiasHabilesTarde(iso){ const ts=new Date(iso+'T00:00:00').getTime(); return Math.max(0,-diasHabilesHasta(ts)); }
 
 // Sector de cada pendiente de sectionsData.
-function tbSectorDe(f){
-  const sec=sectionsData[f.secId]||{}; const tit=(sec.title||'');
-  if(esSeccionTalleres(f.secId,sec)||PIPELINE_TALLERES_SECS.includes(f.secId)) return 'talleres';
-  if(/armar tizada/i.test(tit)) return 'molderia';
-  if(getBoard(sec)==='diseno') return /molde|progresi|digitaliz|ficha/i.test(tit)?'molderia':'diseno';
-  return 'corte';
-}
 const TB_SECTORES=[
   {k:'diseno',nombre:'Diseño y muestras'},
   {k:'molderia',nombre:'Moldería y tizadas'},
@@ -14992,104 +14906,13 @@ const TB_SECTORES=[
 ];
 
 // Entregas abiertas de Logística como pendientes del sector Logística.
-function tbFilasLogistica(){
-  const out=[];
-  Object.entries(logiItemsData||{}).forEach(([id,it])=>{
-    if(!it||it.estado==='cerrado') return;
-    const col=logiEstadoColumna(it); if(col==='finalizado') return;
-    if(filtroMarca&&(it.marca||marcasList[0]||'By Nina')!==filtroMarca) return;
-    const ts=logiParseFechaEntregado(it.fecha_entregado)||it.fecha_creado||null;
-    const dias=ts?diasHabilesEntre(ts):null;
-    const umbral=col==='dividir'?2:1;
-    const accion=col==='conteo'?'Contar':col==='control'?'Controlar':'Dividir';
-    const quien=col==='conteo'?'Nahuel · Noemí':col==='control'?'Alejandro · Noemí':'Nahuel';
-    out.push({logiId:id,item:{code:(it.numero_corte?('Corte '+String(it.numero_corte).replace(/^corte\s*/i,'')):'')+(it.code?' · '+it.code:''),name:it.name||''},
-      accion,resp:quien,dias,umbral,atrasado:dias!==null&&dias>=umbral,objetivo:false,prioridad:null,secTitle:'Logística'});
-  });
-  return out;
-}
 
 // "Hoy tiene que pasar": entregas prometidas, avíos que llegan y cortes programados.
-function tbHoyTienePasar(){
-  const hoy=tbHoyIso(); const hoyAr=fmtFecha(Date.now());
-  const entregas=[], avios=[], cortes=[], retiros=[], sinTaller=[];
-  const entregaHoy=(it)=>Object.values(logiItemsData||{}).some(l=>l&&l.numero_corte===it.numero_corte&&l.code===it.code&&l.fecha_entregado===hoyAr);
-  Object.entries(sectionsData||{}).forEach(([secId,sec])=>{
-    if(!sec||secId===SEC_CMP_ENTREGADO) return;
-    Object.entries(sec.items||{}).forEach(([itemId,it])=>{
-      // En los cortes ya cortados "done" queda en true desde "Marcar cortado": no significa terminado.
-      if(!it||it.done&&!['s3b','s4','s5','sLT','s6','sFIN',SEC_ESTAMPADO_TALLER,SEC_TALLER_TERMINACION].includes(secId)) return;
-      if(filtroMarca&&(it.marca||marcasList[0]||'By Nina')!==filtroMarca) return;
-      const nombre=`${it.numero_corte?'Corte '+String(it.numero_corte).replace(/^corte\s*/i,''):''}${it.code?' · '+it.code:''}`||it.name||'(sin código)';
-      // Entregas de talleres: la fecha que dijo el taller (o la estimada), hoy o ya vencida.
-      if(['sFIN','s6',SEC_ESTAMPADO_TALLER,SEC_TALLER_TERMINACION].includes(secId)&&!it.es_complemento){
-        const ef=entregaEfectivaTaller(it);
-        let enTaller=0, pendiente=false;
-        try{ const r=resumenEntregasFabrica(it,itemId); enTaller=r.enTaller||0; pendiente=r.totalEsperado?enTaller>0:!r.entregas.length; }catch(e){}
-        if(ef&&ef.fecha<=hoy&&(pendiente||entregaHoy(it))){
-          const llego=entregaHoy(it);
-          const tarde=ef.fecha<hoy?tbDiasHabilesTarde(ef.fecha):0;
-          entregas.push({secId,itemId,que:`${nombre}${it.taller_corte?' · '+it.taller_corte:''}`,
-            detalle:`${it.name||''}${enTaller?' · '+enTaller+' en taller':''} · ${ef.fuente==='taller'?'el taller dijo':'estimada'} ${tbFmtIso(ef.fecha)}`,
-            estado:llego?'Llegó':tarde?`${tarde} d tarde`:'Esperando',tipo:llego?'ok':tarde?'tarde':'pend',orden:llego?2:tarde?0:1});
-        }
-      }
-      // Retiros de talleres: la fecha coordinada de retiro (fecha_estimada_entrega) hoy o vencida.
-      if(secId==='sFIN'&&it.fecha_estimada_entrega&&it.fecha_estimada_entrega<=hoy&&!it.es_complemento){
-        const retiroHoy=it.retirado_taller&&it.fecha_retiro_confirmado&&isoFechaLocal(it.fecha_retiro_confirmado)===hoy;
-        if(!it.retirado_taller||retiroHoy){
-          const tarde=!it.retirado_taller&&it.fecha_estimada_entrega<hoy?tbDiasHabilesTarde(it.fecha_estimada_entrega):0;
-          retiros.push({secId,itemId,que:`${nombre}${it.taller_corte?' · '+it.taller_corte:''}`,
-            detalle:`${it.name||''} · retiro coordinado ${tbFmtIso(it.fecha_estimada_entrega)}`,
-            estado:it.retirado_taller?'Retiró':tarde?`${tarde} d tarde`:'Esperando',tipo:it.retirado_taller?'ok':tarde?'tarde':'pend',orden:it.retirado_taller?2:tarde?0:1});
-        }
-      }
-      // Avíos sin recibir con llegada hoy o vencida (fecha cargada o estimada desde el pedido).
-      Object.entries(it.avios||{}).forEach(([aid,a])=>{
-        if(!a||!a.fecha_pedido) return;
-        const llegaIso=a.fecha_llegada||isoFechaLocal(sumarDiasHabiles(logiParseFechaEntregado(a.fecha_pedido)||Date.now(),a.tenido?7:2));
-        const recHoy=a.recibido&&a.fecha_recibido&&tbIsoDeAr(a.fecha_recibido)===hoy;
-        if(a.recibido&&!recHoy) return;
-        if(llegaIso>hoy&&!recHoy) return;
-        const tarde=!a.recibido&&llegaIso<hoy?tbDiasHabilesTarde(llegaIso):0;
-        avios.push({secId,itemId,que:`${a.nombre||'Avío'}${a.proveedor?' · '+a.proveedor:''}`,
-          detalle:`Para ${nombre} · ${a.fecha_llegada?'coordinado':'estimado'} ${tbFmtIso(llegaIso)}`,
-          estado:a.recibido?'Llegó':tarde?`${tarde} d tarde`:'Esperando',tipo:a.recibido?'ok':tarde?'tarde':'pend',orden:a.recibido?2:tarde?0:1});
-      });
-      // Cortes ya cortados que todavía no tienen taller asignado (nov 2026).
-      // Cuentan los días hábiles desde que entró a la etapa actual: 0-1 día = pendiente, 2 o más = tarde.
-      if(['s3b','s4','s5','sLT'].includes(secId)&&!it.taller_corte&&!it.es_complemento){
-        const desdeIso=it.fecha_etapa?isoFechaLocal(it.fecha_etapa):null;
-        const dias=desdeIso?tbDiasHabilesTarde(desdeIso):0;
-        const etapa={s3b:'cortado, en fábrica',s4:'avío sin pedir',s5:'esperando avío',sLT:'listo para taller'}[secId];
-        sinTaller.push({secId,itemId,que:nombre,detalle:`${it.name||''} · ${etapa}${desdeIso?' desde '+tbFmtIso(desdeIso):''}`,
-          estado:dias>=2?`${dias} d sin taller`:'Asignar',tipo:dias>=2?'tarde':'pend',orden:dias>=2?0:1,dias});
-      }
-      // Cortes confirmados con fecha objetivo hoy (o vencida y todavía sin cortar).
-      if(secId==='s3'&&!it.sin_confirmar&&it.fecha_objetivo_corte){
-        const iso=tbIsoDeAr(it.fecha_objetivo_corte);
-        if(iso&&iso<=hoy){
-          const tarde=iso<hoy?tbDiasHabilesTarde(iso):0;
-          cortes.push({secId,itemId,que:nombre,detalle:`${it.name||''}${it.tela?' · '+it.tela:''}`,
-            estado:tarde?`${tarde} d tarde`:'Hoy',tipo:tarde?'tarde':'pend',orden:tarde?0:1,corte:it.numero_corte});
-        }
-      }
-    });
-  });
-  const ord=l=>l.sort((a,b)=>a.orden-b.orden);
-  return [
-    {titulo:'Entregas de talleres',filas:ord(entregas)},
-    {titulo:'Avíos que llegan',filas:ord(avios)},
-    {titulo:'Cortes programados',filas:ord(cortes)},
-    {titulo:'Retiros de talleres',filas:ord(retiros)},
-    {titulo:'Cortes sin taller asignado',filas:sinTaller.sort((x,y)=>x.orden-y.orden||y.dias-x.dias)},
-  ];
-}
 
 // Agenda de la semana (nov 2026): lo mismo que "Hoy tiene que pasar" pero separado por día.
 // Lo pendiente con fecha anterior a hoy va a la columna "Atrasado" (solo en la semana actual).
 let tbSemanaOffset=0;
-function tbSemanaMover(n){ tbSemanaOffset=n===0?0:tbSemanaOffset+n; renderPendientes(); try{ renderTableroPeque(); }catch(e){} }
+function tbSemanaMover(n){ tbSemanaOffset=n===0?0:tbSemanaOffset+n; try{ renderTableroPeque(); }catch(e){} }
 // Agenda de la semana dentro del Mi día de Noelia (nov 2026): la misma del Tablero, para que vea
 // qué avíos, entregas, cortes y retiros caen cada día sin ir a Más ▸ Pendientes.
 function tdAgendaHoyResumen(){
@@ -15193,147 +15016,7 @@ function tbAgendaSemana(){
 }
 
 // Reuniones de Noe: Peque y Emir (cortes) todos los días hábiles; Emir semanal los lunes.
-function tbReunionesHoy(filasSector){
-  const hoy=new Date(); const lunes=hoy.getDay()===1;
-  const hoyIso=tbHoyIso(), manIso=tbSigHabilIso();
-  const dis=filasSector.filter(f=>f.sector==='diseno'||f.sector==='molderia');
-  const cortesDe=iso=>{ const s=new Set(); Object.values((sectionsData.s3||{}).items||{}).forEach(it=>{ if(it&&!it.sin_confirmar&&tbIsoDeAr(it.fecha_objetivo_corte)===iso) s.add(it.numero_corte||it.code); }); return s.size; };
-  const semanaAtras=Date.now()-7*86400000;
-  let entregasSem=0, prendasSem=0;
-  Object.values(logiItemsData||{}).forEach(l=>{ const ts=logiParseFechaEntregado(l&&l.fecha_entregado); if(ts&&ts>=semanaAtras&&!l.proceso){ entregasSem++; prendasSem+=Object.values(l.grilla||{}).reduce((s,f)=>s+(f.contado||f.esperado||0),0); } });
-  const lista=[
-    {k:'peque',con:'Con Peque · diseño',que:'Revisar diseño hasta Pendiente tizas: muestras, moldes y tizadas.',
-      detalle:(()=>{ const d=dis.filter(f=>f.atrasado).length; return `${dis.length} para revisar${d?' · '+d+' demorado'+(d!==1?'s':''):''}`; })()},
-    {k:'emir_cortes',con:'Con corte · Ari Cortador o Enzo',que:'Cortes de hoy y de mañana. Confirmar qué tela hay que bajar para que descanse.',
-      detalle:`Hoy ${cortesDe(hoyIso)} corte${cortesDe(hoyIso)!==1?'s':''} · próximo día hábil ${cortesDe(manIso)}`},
-  ];
-  if(lunes) lista.push({k:'emir_semanal',con:'Con Emir · semanal',que:'Ingresos de la semana para evaluar reposiciones y preparar las fotos del jueves (nuevos y reingresos).',
-    detalle:`${entregasSem} entrega${entregasSem!==1?'s':''}${prendasSem?' · '+prendasSem.toLocaleString('es-AR')+' prendas':''} en los últimos 7 días`});
-  const reg=tbReuniones[hoyIso]||{};
-  return lista.map(r=>({...r,reg:reg[r.k]||null}));
-}
-function tbMarcarReunion(k){
-  const hoy=tbHoyIso(); const r=(tbReuniones[hoy]||{})[k];
-  const ref=db.ref(`fabrica_v5/reuniones/${hoy}/${k}`);
-  if(r&&r.hecha_ts){ if(!confirm('¿Desmarcar la reunión como hecha?')) return; ref.update({hecha_ts:null,por:null}); return; }
-  ref.update({hecha_ts:Date.now(),por:usuarioLogueado||currentUser});
-}
-function tbNotaReunion(k,val){
-  db.ref(`fabrica_v5/reuniones/${tbHoyIso()}/${k}`).update({nota:String(val||'').trim()||null,nota_por:usuarioLogueado||currentUser,nota_ts:Date.now()});
-}
-function tbToggleSector(k){ tbSectorAbierto.has(k)?tbSectorAbierto.delete(k):tbSectorAbierto.add(k); renderPendientes(); }
-function tbToggleDemorados(){ tbSoloDemorados=!tbSoloDemorados; renderPendientes(); }
 
-function renderTablero(cont,filas){
-  const e=etEsc;
-  document.querySelectorAll('#pend-agrupar-selector button').forEach(b=>b.classList.toggle('active',b.dataset.modo==='tablero'));
-  const todas=[...filas.map(f=>({...f,sector:tbSectorDe(f)})),...tbFilasLogistica().map(f=>({...f,sector:'logistica'}))];
-  const venceHoy=f=>avisoPlazo(f.dias,f.umbral).venceHoy;
-  const nDem=todas.filter(f=>f.atrasado).length, nHoy=todas.filter(f=>!f.atrasado&&venceHoy(f)).length;
-  const hoyLbl=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'2-digit',month:'2-digit'});
-  let h=`<div class="tb-wrap">
-    <div class="tb-head"><div><div class="tb-h1">Tablero</div><div class="tb-sub">${hoyLbl.charAt(0).toUpperCase()+hoyLbl.slice(1)} · todo lo pendiente de cada sector en una pantalla</div></div>
-      <button class="btn-sm ${tbSoloDemorados?'active':''}" onclick="tbToggleDemorados()">⚠️ Solo demorados</button></div>
-    <div class="tb-tot">
-      <div class="tb-kpi"><span>Demorados</span><b style="color:var(--danger)">${nDem}</b></div>
-      <div class="tb-kpi"><span>Vencen hoy</span><b style="color:var(--warn-text)">${nHoy}</b></div>
-      <div class="tb-kpi"><span>Al día</span><b>${todas.length-nDem-nHoy}</b></div>
-    </div>`;
-
-  // Avisos de llegada (Emir/otros) y avíos que marcó Peque: Noe los carga o revisa
-  const avL=avisosLlegadaPendientes();
-  if(avL.length){
-    const puedeRes=['ariel','noelia'].includes(quienSoy());
-    h+=`<div class="tb-box" style="border-color:#f59e0b;background:#fffbeb"><div class="tb-box-h"><b>📣 Llegó mercadería · para cargar o revisar</b><span>${avL.length}</span></div><div style="display:flex;flex-direction:column;gap:6px">`;
-    avL.forEach(a=>{
-      h+=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #fde68a;padding-top:6px;flex-wrap:wrap">
-        <div style="min-width:0;font-size:13px"><b>${e(a.tipo||'Mercadería')}${a.proveedor?' · '+e(a.proveedor):''}</b><div style="font-size:12px;color:var(--text2)">${e(a.nota||'')} · avisó ${e(USER_DISPLAY[a.por]||a.por||'')} ${cuandoAviso(a.ts)}</div></div>
-        ${puedeRes?`<div style="display:flex;gap:6px">${a.secId&&a.itemId?`<button class="btn-sm" onclick="irAItem('${a.secId}','${a.itemId}')">Ver</button>`:''}<button class="tb-chip-btn" onclick="resolverAvisoLlegada('${a.id}')">✓ ${a.origen==='avio_peque'?'Revisado':'Ya lo cargué'}</button></div>`:''}
-      </div>`;
-    });
-    h+=`</div></div>`;
-  }
-
-  // Agenda de la semana (reemplaza "Hoy tiene que pasar")
-  const hoyG=tbHoyTienePasar();
-  const chipT={ok:['var(--green-bg)','var(--green-text)'],pend:['var(--surface2)','var(--text2)'],tarde:['var(--danger-bg)','var(--danger)']};
-  const sem=tbAgendaSemana();
-  const titSem=tbSemanaOffset===0?'Esta semana':tbSemanaOffset===1?'Semana que viene':tbSemanaOffset===-1?'Semana pasada':`Semana del ${tbFmtIso(sem.desde)}`;
-  h+=`<div class="tb-box"><div class="tb-box-h"><b>Agenda · ${titSem}</b>
-    <span style="display:flex;gap:6px;align-items:center">${tbFmtIso(sem.desde)} al ${tbFmtIso(sem.hasta)}
-      <button class="btn-sm" onclick="tbSemanaMover(-1)">‹</button>
-      ${tbSemanaOffset!==0?`<button class="btn-sm" onclick="tbSemanaMover(0)">Hoy</button>`:''}
-      <button class="btn-sm" onclick="tbSemanaMover(1)">›</button></span></div>
-    <div style="font-size:11px;color:var(--text2)">✂️ Corte · 🔘 Avío que llega · 🧵 Entrega de taller · 🚚 Retiro de taller</div>
-    <div class="tb-hoy tb-sem">`;
-  sem.cols.forEach(g=>{
-    const tStyle=g.atrasado?'color:var(--danger)':g.hoy?'color:var(--text)':'';
-    h+=`<div class="tb-hoy-col" style="${g.hoy?'outline:2px solid var(--accent);':''}${g.pasado?'opacity:.75;':''}"><div class="tb-hoy-t"><span style="${tStyle}">${g.titulo}${g.hoy?' · hoy':''} ${g.sub?`<span style="font-weight:500;color:var(--text2)">${g.sub}</span>`:''}</span><b>${g.filas.length}</b></div>`;
-    if(!g.filas.length) h+=`<div class="tb-vacio">${g.atrasado?'Nada atrasado':'Nada'}</div>`;
-    g.filas.slice(0,10).forEach(f=>{ const [bg,c]=chipT[f.tipo];
-      h+=`<div class="tb-hoy-f" onclick="irAItem('${f.secId}','${f.itemId}')"><div><b>${f.ico} ${e(f.que)}</b><span>${e(f.detalle)}</span></div><span class="tb-chip" style="background:${bg};color:${c}">${e(f.estado)}</span></div>`; });
-    if(g.filas.length>10) h+=`<div class="tb-vacio">y ${g.filas.length-10} más</div>`;
-    h+=`</div>`;
-  });
-  h+=`</div></div>`;
-  // Cortes sin taller asignado (no tienen fecha, van aparte)
-  const sinT=hoyG.find(g=>g.titulo==='Cortes sin taller asignado');
-  if(sinT){
-    h+=`<div class="tb-box"><div class="tb-box-h"><b>Cortes sin taller asignado</b><span>${sinT.filas.length}</span></div><div class="tb-hoy">`;
-    if(!sinT.filas.length) h+=`<div class="tb-vacio">Todos los cortes tienen taller</div>`;
-    sinT.filas.forEach(f=>{ const [bg,c]=chipT[f.tipo];
-      h+=`<div class="tb-hoy-f" onclick="irAItem('${f.secId}','${f.itemId}')"><div><b>${e(f.que)}</b><span>${e(f.detalle)}</span></div><span class="tb-chip" style="background:${bg};color:${c}">${e(f.estado)}</span></div>`; });
-    h+=`</div></div>`;
-  }
-
-  // Reuniones
-  const reus=tbReunionesHoy(todas);
-  const hechas=reus.filter(r=>r.reg&&r.reg.hecha_ts).length;
-  const puedeMarcar=['noelia','ariel'].includes(usuarioLogueado||currentUser);
-  h+=`<div class="tb-box"><div class="tb-box-h"><b>Reuniones de Noe hoy</b><span>${hechas} de ${reus.length} hechas</span></div><div class="tb-reus">`;
-  reus.forEach(r=>{ const hecha=r.reg&&r.reg.hecha_ts;
-    h+=`<div class="tb-reu ${hecha?'':'pend'}"><div class="tb-reu-h"><b>${r.con}</b>
-      ${puedeMarcar?`<button class="tb-chip-btn ${hecha?'ok':''}" onclick="tbMarcarReunion('${r.k}')">${hecha?'✓ Hecha '+new Date(r.reg.hecha_ts).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'Marcar hecha'}</button>`
-        :`<span class="tb-chip" style="background:${hecha?'var(--green-bg)':'var(--warn-bg)'};color:${hecha?'var(--green-text)':'var(--warn-text)'}">${hecha?'Hecha':'Pendiente'}</span>`}</div>
-      <div class="tb-reu-q">${r.que}</div><div class="tb-reu-d">${e(r.detalle)}</div>
-      ${puedeMarcar?`<input class="tb-nota" placeholder="Nota de la reunión…" value="${e((r.reg&&r.reg.nota)||'')}" onchange="tbNotaReunion('${r.k}',this.value)">`:(r.reg&&r.reg.nota?`<div class="tb-reu-q">📝 ${e(r.reg.nota)}</div>`:'')}
-    </div>`; });
-  h+=`</div></div>`;
-
-  // Sectores
-  const ord=l=>l.slice().sort((a,b)=>{
-    if(a.atrasado!==b.atrasado) return a.atrasado?-1:1;
-    const fa=a.dias==null?999:a.umbral-a.dias, fb=b.dias==null?999:b.umbral-b.dias; return fa-fb; });
-  h+=`<div class="tb-secs">`;
-  TB_SECTORES.forEach(s=>{
-    let l=ord(todas.filter(f=>f.sector===s.k));
-    const dem=l.filter(f=>f.atrasado).length, hoyN=l.filter(f=>!f.atrasado&&venceHoy(f)).length;
-    const personas=[...new Set(l.map(f=>f.resp))].slice(0,4).join(' · ');
-    if(tbSoloDemorados) l=l.filter(f=>f.atrasado);
-    const abierto=tbSectorAbierto.has(s.k), vis=abierto?l:l.slice(0,6);
-    h+=`<div class="tb-sec"><div class="tb-sec-h"><div><b>${s.nombre}</b><span>${e(personas)||'—'}</span></div><b class="tb-sec-n">${dem+hoyN+(todas.filter(f=>f.sector===s.k).length-dem-hoyN)}</b></div>
-      <div class="pcol-counts">${dem?`<span class="pcol-b" style="background:#fee2e2;color:#991b1b">${dem} demorado${dem!==1?'s':''}</span>`:''}${hoyN?`<span class="pcol-b" style="background:#fef3c7;color:#92400e">${hoyN} vence${hoyN!==1?'n':''} hoy</span>`:''}</div>
-      <div class="tb-sec-l">`;
-    if(!vis.length) h+=`<div class="tb-vacio">${tbSoloDemorados?'Sin demorados':'Sin pendientes'}</div>`;
-    vis.forEach(f=>{
-      const p=avisoPlazo(f.dias,f.umbral);
-      const borde=f.atrasado?'#dc2626':p.venceHoy?'#f59e0b':'var(--border)';
-      const click=f.logiId?`tbIrLogistica()`:`irAItem('${f.secId}','${f.itemId}')`;
-      h+=`<div class="pcard" style="border-left-color:${borde}" onclick="${click}">
-        <div style="display:flex;justify-content:space-between;gap:6px"><div class="pcard-code">${e(f.item.code||'(sin código)')}</div>${p.texto?`<span style="font-size:11px;font-weight:${p.peso};color:${p.color};white-space:nowrap">${p.texto}</span>`:''}</div>
-        ${f.item.name?`<div class="pcard-name">${e(f.item.name)}</div>`:''}
-        <div class="pcard-acc">👉 ${e(f.accion)}</div>
-        ${f.prioridad?`<div class="pcard-tags"><span class="pcard-tag" style="background:#ede9fe;color:#5b21b6;font-weight:700">⭐ Prioridad ${f.prioridad}</span></div>`:''}
-        <div class="pcard-foot"><span>${e(f.resp||'')}</span><span>${e(f.secTitle||'')}</span></div>
-      </div>`;
-    });
-    if(l.length>6) h+=`<button class="tb-mas" onclick="tbToggleSector('${s.k}')">${abierto?'Ver menos':'Ver '+(l.length-6)+' más'}</button>`;
-    h+=`</div></div>`;
-  });
-  h+=`</div></div>`;
-  cont.innerHTML=h;
-}
-function tbIrLogistica(){ const b=document.getElementById('tab-btn-logistica'); if(b) b.click(); }
 
 // ===== Resumen del día (oct 2026, solo Ariel) =====
 // Lo que pasó en un día: pasos de diseño de Noe, cortes realizados, prendas que entraron de talleres,
@@ -15368,10 +15051,7 @@ db.ref('fabrica_v5/ingresos').limitToLast(400).on('value',s=>{ ingresosFabData=s
 function rdParaDividir(){ return Object.entries(logiItemsData||{}).filter(([,it])=>it&&it.estado==='pendiente_dividir').map(([id,it])=>({id,...it}))
   .sort((a,b)=>(a.fecha_control_cerrado||0)-(b.fecha_control_cerrado||0)); }
 // El Resumen es para mirar lo que pasó: sin número (los pendientes para dividir están en Mi día).
-function rdBadge(){ const b=document.getElementById('tab-btn-resumen'); if(!b) return; b.textContent='📋 Resumen del día'; }
-function rdRefrescar(){ try{ rdBadge(); }catch(e){} try{ pqRefrescar(); }catch(e){} const t=document.getElementById('tab-resumen'); if(t&&!t.classList.contains('hidden')) renderResumenDia(); }
-function rdMover(d){ rdFecha=isoFechaLocal(new Date(rdFecha+'T12:00:00').getTime()+d*86400000); renderResumenDia(); }
-function rdIrHoy(){ rdFecha=isoFechaLocal(Date.now()); renderResumenDia(); }
+function rdRefrescar(){ try{ pqRefrescar(); }catch(e){} }
 // ===== Tablero de Peque (nov 2026): pedidos de modificación arriba, pendientes por tema y lo que
 // pasó en el día. Lo ven Peque (es donde arranca al entrar) y Ariel.
 let pqFecha=null;
@@ -16104,246 +15784,7 @@ function renderTableroPeque(){
     <div class="pq-card">${act.length?act.map(a=>`<div class="pq-f"><span class="pq-sub" style="width:42px;flex-shrink:0">${new Date(a.timestamp).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span><div class="pq-b"><b style="font-weight:600">${e(a.user||'')}</b> · ${e(a.action||'')}${a.details?`<div class="pq-sub">${e(a.details)}</div>`:''}</div></div>`).join(''):'<div class="pq-vacio">Sin movimientos ese día.</div>'}</div>
   </div>`;
 }
-function renderResumenDia(){
-  const cont=document.getElementById('resumen-content'); if(!cont) return;
-  if(quienSoy()!=='ariel'){ cont.innerHTML='<div class="empty-state">Solo Ariel ve el resumen del día.</div>'; return; }
-  if(!rdFecha) rdFecha=isoFechaLocal(Date.now());
-  const e=etEsc, dia=rdFecha, diaAr=fmtFecha(new Date(dia+'T12:00:00').getTime());
-  const esDia=ts=>ts&&isoFechaLocal(ts)===dia;
-  const hora=ts=>ts?new Date(ts).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
-  const OK=['var(--green-bg)','var(--green-text)'], PEND=['var(--warn-bg)','var(--warn-text)'];
-  const chip=(txt,c)=>`<span class="tb-chip" style="background:${c[0]};color:${c[1]}">${e(txt)}</span>`;
-  const nCorte=it=>it&&it.numero_corte?'Corte '+String(it.numero_corte).replace(/^corte\s*/i,''):'';
-  const prendasGrilla=g=>Object.values(g||{}).reduce((s,f)=>s+(parseInt(f.contado)||parseInt(f.esperado)||0),0);
 
-  // Diseño: pasos de Noe (avisos_noe)
-  const disenio=Object.values(avisosNoeData||{}).filter(a=>a&&esDia(a.ts)).sort((a,b)=>a.ts-b.ts)
-    .map(a=>({que:[a.code,a.name].filter(Boolean).join(' · ')||'(sin código)',det:a.texto||'',h:hora(a.ts)}));
-  // Cortes realizados ese día (fecha de corte real), agrupados por N° de corte
-  const cortes={};
-  Object.values(sectionsData||{}).forEach(sec=>Object.values((sec&&sec.items)||{}).forEach(it=>{
-    if(!it||it.es_complemento) return; const ts=fechaCorteTs(it); if(!esDia(ts)) return;
-    const k=String(it.numero_corte||it.code||'');
-    const c=cortes[k]||(cortes[k]={num:nCorte(it)||it.code||'',codes:new Set(),prendas:0,tela:it.tela||''});
-    c.codes.add(it.code||''); c.prendas+=calcularGrillaEsperada(it).reduce((s,f)=>s+(f.esperado||0),0);
-  }));
-  const cortesL=Object.values(cortes);
-  // Logística: lo que entró ese día y lo que pasó a comercializar
-  const logi=Object.entries(logiItemsData||{}).map(([id,it])=>({id,...it}));
-  const entraron=logi.filter(it=>it.fecha_entregado===diaAr&&it.origen!=='proveedor');
-  const aComerc=logi.filter(it=>it.estado==='cerrado'&&esDia(it.fecha_cerrado)&&!logiEsMinisur(it));
-  // Ingresos
-  const ingTela=Object.entries(tsData.remitos||{}).filter(([,r])=>r&&!r.inicial&&esDia(r.creadoEn));
-  const ingAvios=Object.values(ingresosFabData||{}).filter(x=>x&&x.fecha===dia);
-  const ingProv=logi.filter(it=>it.origen==='proveedor'&&esDia(it.fecha_creado));
-  const metaEstado=(confirmado,omitido)=>confirmado?chip('Meli confirmó',OK):omitido?chip('Sin cta. cte.',['var(--surface2)','var(--text2)']):chip('Esperando a Meli',PEND);
-
-  const bloques=[
-    {t:'Diseño',tot:`${disenio.length} paso${disenio.length!==1?'s':''}`,filas:disenio.map(d=>({que:d.que,det:d.det,h:d.h}))},
-    {t:'Cortes realizados',tot:`${cortesL.length} corte${cortesL.length!==1?'s':''} · ${cortesL.reduce((s,c)=>s+c.prendas,0).toLocaleString('es-AR')} prendas`,
-      filas:cortesL.map(c=>({que:`${c.num}${c.codes.size?' · '+[...c.codes].filter(Boolean).join(' + '):''}`,det:`${c.prendas.toLocaleString('es-AR')} prendas${c.tela?' · '+c.tela:''}`}))},
-    {t:'Prendas que entraron de talleres',tot:`${entraron.reduce((s,it)=>s+prendasGrilla(it.grilla),0).toLocaleString('es-AR')} prendas · ${entraron.length} entrega${entraron.length!==1?'s':''}`,
-      filas:entraron.map(it=>({que:`${nCorte(it)||it.code||''}${it.code&&nCorte(it)?' · '+it.code:''}${it.taller?' · '+it.taller:''}`,det:`${prendasGrilla(it.grilla).toLocaleString('es-AR')} prendas${it.proceso?' · '+it.proceso:''} · ${logiEstadoColumna(it)==='finalizado'?'controlada':'en '+logiEstadoColumna(it)}`,
-        st:it.facturado_cta_cte?chip('Meli facturó',OK):it.estado==='cerrado'?chip('Para facturar',PEND):''}))},
-    {t:'Finalizadas y a comercializar',tot:`${aComerc.length} artículo${aComerc.length!==1?'s':''}`,
-      filas:aComerc.map(it=>({que:`${it.code||''}${it.name?' · '+it.name:''}`,det:`${prendasGrilla(it.grilla).toLocaleString('es-AR')} prendas${nCorte(it)?' · '+nCorte(it):''}`,h:hora(it.fecha_cerrado)}))},
-    {t:'Ingresos de tela, avíos y producto',tot:`${ingTela.length+ingAvios.length+ingProv.length}`,
-      filas:[
-        ...ingTela.map(([,r])=>({que:`Tela · ${r.proveedor||''}${r.numero?' · remito '+r.numero:''}`,det:`${r.tela||''} · ${r.rollos||0} rollos · ${(+r.cantidad||0).toLocaleString('es-AR')} ${r.unidad==='m'?'m':'kg'} · ${r.moneda==='USD'?'US$':'$'} ${Math.round(+r.importe||0).toLocaleString('es-AR')}`,h:hora(r.creadoEn),st:metaEstado(r.egresos_cargo_id,r.egresos_omitido)})),
-        ...ingAvios.map(x=>({que:`Avío · ${x.proveedor||''}${x.remito?' · remito '+x.remito:''}`,det:`${x.detalle||''}${x.total?' · $ '+Math.round(x.total).toLocaleString('es-AR'):' · sin importe'} · cargó ${USER_DISPLAY[x.por]||x.por||''}`,h:hora(x.ts),st:metaEstado(x.egresos_cargo_id,x.egresos_omitido)})),
-        ...ingProv.map(it=>({que:`Producto · ${it.proveedor||''}${it.remito?' · remito '+it.remito:''}`,det:`${it.name||''}${it.precio_taller?(it.moneda_precio==='USD'?' · US$ ':' · $ ')+Math.round(it.precio_taller).toLocaleString('es-AR')+' por prenda':' · sin precio'}`,h:hora(it.fecha_creado),
-          st:it.facturado_cta_cte?chip('Meli facturó',OK):chip(it.estado==='cerrado'?'Para facturar':'En conteo',PEND)})),
-      ]},
-  ];
-  const tot=[
-    ['Diseño',disenio.length,`paso${disenio.length!==1?'s':''} de diseño`],
-    ['Cortes',cortesL.length,`${cortesL.reduce((s,c)=>s+c.prendas,0).toLocaleString('es-AR')} prendas cortadas`],
-    ['Entraron',entraron.reduce((s,it)=>s+prendasGrilla(it.grilla),0).toLocaleString('es-AR'),`prendas · ${entraron.length} entrega${entraron.length!==1?'s':''}`],
-    ['A comercializar',aComerc.length,`artículo${aComerc.length!==1?'s':''}`],
-    ['Ingresos',ingTela.length+ingAvios.length+ingProv.length,'tela, avíos y producto'],
-  ];
-  // Reuniones y para mirar
-  const reg=tbReuniones[dia]||{};
-  const lun=new Date(dia+'T12:00:00').getDay()===1;
-  const reus=[['peque','Con Peque · diseño'],['emir_cortes','Con corte · Ari Cortador o Enzo'],...(lun?[['emir_semanal','Con Emir · semanal']]:[])];
-  const mirar=[];
-  const sinHacer=reus.filter(([k])=>!(reg[k]&&reg[k].hecha_ts)).map(([,n])=>n);
-  if(sinHacer.length) mirar.push(`Reuniones sin marcar: ${sinHacer.join(', ')}.`);
-  const sinMeli=ingTela.filter(([,r])=>!r.egresos_cargo_id&&!r.egresos_omitido).length+ingAvios.filter(x=>!x.egresos_cargo_id&&!x.egresos_omitido).length;
-  if(sinMeli) mirar.push(`${sinMeli} ingreso${sinMeli!==1?'s':''} de este día todavía sin confirmar por Meli.`);
-  const avP=avisosLlegadaPendientes().length; if(avP) mirar.push(`${avP} aviso${avP!==1?'s':''} de llegada de mercadería sin cargar.`);
-  // Actividad de Noelia ese día
-  const act=Object.values(actividadData||{}).filter(a=>a&&a.user==='Noelia'&&esDia(a.timestamp)).sort((a,b)=>a.timestamp-b.timestamp);
-
-  const fechaLbl=new Date(dia+'T12:00:00').toLocaleDateString('es-AR',{weekday:'long',day:'2-digit',month:'2-digit'});
-  let h=`<div class="tb-wrap">
-    <div class="tb-head"><div><div class="tb-h1">Resumen del día</div><div class="tb-sub">Lo que se cargó en diseño, fábrica y logística. Solo lo ves vos.</div></div>
-      <div style="display:flex;align-items:center;gap:6px"><button class="btn-sm" onclick="rdMover(-1)" aria-label="Día anterior">‹</button>
-      <b style="min-width:150px;text-align:center">${e(fechaLbl.charAt(0).toUpperCase()+fechaLbl.slice(1))}</b>
-      <button class="btn-sm" onclick="rdMover(1)" aria-label="Día siguiente">›</button>${dia!==isoFechaLocal(Date.now())?'<button class="btn-sm" onclick="rdIrHoy()">Hoy</button>':''}</div></div>
-    <div class="tb-tot">${tot.map(([l,v,sub])=>`<div class="tb-kpi"><span>${l}</span><b>${v}</b><span style="font-size:11px;color:var(--text3)">${sub}</span></div>`).join('')}</div>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
-    <div style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px">`;
-  bloques.forEach(b=>{
-    h+=`<div class="tb-box" style="padding:0;overflow:hidden;gap:0"><div style="display:flex;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--surface2)"><b style="font-size:13px">${b.t}</b><b style="font-size:12px;color:var(--accent)">${e(b.tot)}</b></div>`;
-    if(!b.filas.length) h+=`<div class="tb-vacio" style="padding:8px 14px">Nada este día</div>`;
-    b.filas.forEach(f=>{ h+=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--surface2);flex-wrap:wrap">
-      <div style="min-width:0"><div style="font-size:13px;font-weight:600">${e(f.que)}</div><div style="font-size:12px;color:var(--text2)">${e(f.det)}</div></div>
-      <div style="display:flex;gap:6px;align-items:center">${f.st||''}${f.h?`<span style="font-size:11px;color:var(--text3)">${f.h}</span>`:''}</div></div>`; });
-    h+=`</div>`;
-  });
-  h+=`</div><div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
-    <div class="tb-box"><b style="font-size:13px">Reuniones</b>${reus.map(([k,n])=>{const r=reg[k];const ok=r&&r.hecha_ts;
-      return `<div style="border-top:1px solid var(--surface2);padding-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:600">${n}</span>${chip(ok?'Hecha '+hora(r.hecha_ts):'No se marcó',ok?OK:PEND)}</div>
-      <div style="font-size:12px;color:var(--text2);margin-top:2px">${r&&r.nota?e(r.nota):'Sin nota.'}</div></div>`;}).join('')}</div>
-    ${mirar.length?`<div class="tb-box" style="background:var(--warn-bg);border-color:#f0d9a8"><b style="font-size:13px;color:var(--warn-text)">Para mirar</b>${mirar.map(m=>`<div style="font-size:12px;color:var(--warn-text)">${e(m)}</div>`).join('')}</div>`:''}
-    <details class="tb-box" ${act.length&&act.length<=15?'open':''}><summary style="cursor:pointer;font-size:13px;font-weight:700">Todo lo que hizo Noelia (${act.length})</summary>
-      ${act.length?act.map(a=>`<div style="display:flex;gap:8px;font-size:12px;border-top:1px solid var(--surface2);padding-top:6px"><span style="color:var(--text3);flex:none">${hora(a.timestamp)}</span><span><b>${e(a.action||'')}</b>${a.details?' · '+e(a.details):''}</span></div>`).join(''):'<div class="tb-vacio">Sin actividad registrada</div>'}
-    </details>
-  </div></div></div>`;
-  cont.innerHTML=`<a href="https://arielharari28-cloud.github.io/bynina-dashboard/" target="_blank" rel="noopener" style="display:flex;justify-content:space-between;align-items:center;background:#3F2A2F;color:#fff;text-decoration:none;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:12px;letter-spacing:1px;text-transform:uppercase"><span>🧭 Ver tablero de la empresa</span><span>→</span></a>`+h;
-}
-
-function renderPendientes(){
-  const cont=document.getElementById('pendientes-list');
-  const BOARD_ORDEN={diseno:0,fabrica:1};
-  const filas=[];
-  Object.entries(sectionsData).forEach(([secId,sec])=>{ if(secId===SEC_CMP_ENTREGADO) return;
-    Object.entries(sec.items||{}).forEach(([itemId,item])=>{
-      if(hechoCuenta(secId,item)) return;
-      if(filtroMarca&&(item.marca||marcasList[0]||'By Nina')!==filtroMarca) return;
-      const resp=getResponsable(sec,item,secId);
-      if(!resp) return;
-      const objetivo=plazoObjetivoCorte(sec,item,secId);
-      const dias=objetivo?objetivo.dias:diasHabilesEntre(fechaInicioResponsableActual(sec,item,secId));
-      const umbral=objetivo?objetivo.umbral:umbralAtraso(sec,item,secId);
-      const atrasado=dias!==null&&dias>=umbral;
-      const accion=getProximaAccion(sec,item,secId)||'Sin acción definida';
-      const procesoOrden=(BOARD_ORDEN[getBoard(sec)]||0)*1000+(sec.order||0);
-      const prioridad=((sec.title||'').trim()==='Pendiente armar tizada')?prioridadEnSeccion(secId,itemId):null;
-      filas.push({item,secTitle:sec.title,secId,itemId,dias,umbral,objetivo:!!objetivo&&secId==='s3',prioridad,atrasado,resp,accion,procesoOrden});
-    });
-  });
-
-  // Ariel, Stef y Noelia ven los pendientes de todos; el resto solo los suyos.
-  const verTodos=(currentUser==='ariel'||currentUser==='stef'||currentUser==='noelia');
-  const miNombre=USER_DISPLAY[currentUser];
-  const filasVisibles=verTodos?filas:filas.filter(f=>f.resp===miNombre);
-  if(pendAgrupar==='tablero'){
-    if(tbPuedeVer()){ renderTablero(cont,filas); return; }
-    pendAgrupar='empleado';
-  }
-
-  // Clave de agrupamiento según el modo elegido arriba.
-  const claveDe = f => pendAgrupar==='empleado' ? f.resp : pendAgrupar==='sector' ? f.secTitle : f.accion;
-
-  const grupos={};
-  filasVisibles.forEach(f=>{
-    const k=claveDe(f);
-    if(!grupos[k]) grupos[k]=[];
-    grupos[k].push(f);
-  });
-
-  // Orden por proceso: cada grupo se ubica donde cae su ítem más "temprano" en la cadena
-  // (Diseño antes que Fábrica, y dentro de cada tablero, en el orden real de las columnas).
-  const claves=Object.keys(grupos).sort((a,b)=>{
-    const ordA=Math.min(...grupos[a].map(x=>x.procesoOrden));
-    const ordB=Math.min(...grupos[b].map(x=>x.procesoOrden));
-    return ordA-ordB;
-  });
-
-  const ordenarLista=l=>l.slice().sort((a,b)=>{
-      if(a.secId===b.secId&&(a.prioridad!=null||b.prioridad!=null)){
-        if(a.prioridad==null) return 1;
-        if(b.prioridad==null) return -1;
-        return a.prioridad-b.prioridad;
-      }
-      if(a.atrasado!==b.atrasado) return a.atrasado?-1:1;
-      const fa=a.dias==null?999:a.umbral-a.dias, fb=b.dias==null?999:b.umbral-b.dias;
-      return fa-fb;
-    });
-
-  // Vista por persona: una columna por responsable, tarjetas ordenadas por urgencia.
-  if(pendAgrupar==='empleado'){
-    if(!claves.length){ cont.innerHTML=`<div class="empty-state">No hay pendientes por ahora 🎉</div>`; return; }
-    const iniciales=n=>{ const w=n.split(/\s+y\s+|\s+/).filter(Boolean); return (w.length>1?w.map(x=>x[0]).join(''):w[0]||'?').slice(0,2).toUpperCase(); };
-    let cols='<div class="pcols">';
-    claves.forEach(clave=>{
-      const lista=ordenarLista(grupos[clave]);
-      const col=colorForPersonName(clave);
-      const nDem=lista.filter(x=>x.atrasado).length;
-      const nHoy=lista.filter(x=>avisoPlazo(x.dias,x.umbral).venceHoy).length;
-      cols+=`<div class="pcol">
-        <div class="pcol-head"><span class="pcol-av" style="background:${col}22;color:${col}">${iniciales(clave)}</span><span class="pcol-name">${clave}</span></div>
-        <div class="pcol-counts">
-          ${nDem?`<span class="pcol-b" style="background:#fee2e2;color:#991b1b">⚠️ ${nDem} demorada${nDem!==1?'s':''}</span>`:''}
-          ${nHoy?`<span class="pcol-b" style="background:#fef3c7;color:#92400e">⏰ ${nHoy} vence${nHoy!==1?'n':''} hoy</span>`:''}
-          <span class="pcol-b" style="background:var(--surface);color:var(--text2)">${lista.length} en total</span>
-        </div>
-        <div class="pcol-list">`;
-      lista.forEach(({item,secTitle,secId,itemId,dias,umbral,objetivo,prioridad,atrasado,accion})=>{
-        const plazo=avisoPlazo(dias,umbral);
-        const borde=atrasado?'#dc2626':plazo.venceHoy?'#f59e0b':'var(--border)';
-        const fondoPlazo=atrasado?'#fee2e2':plazo.venceHoy?'#fef3c7':'var(--surface2)';
-        const tit=objetivo?`Fecha objetivo de corte: ${item.fecha_objetivo_corte}`:dias!==null?`En esta tarea hace ${dias} día${dias!==1?'s':''} hábil${dias!==1?'es':''} · plazo: ${umbral} día${umbral!==1?'s':''} hábil${umbral!==1?'es':''}`:'';
-        cols+=`<div class="pcard" style="border-left-color:${borde}" onclick="irAItem('${secId}','${itemId}')">
-          <div class="pcard-code">${item.code||'(sin código)'}</div>
-          ${item.name?`<div class="pcard-name" title="${String(item.name).replace(/"/g,'&quot;')}">${item.name}</div>`:''}
-          <div class="pcard-acc">👉 ${accion}</div>
-          ${(prioridad||objetivo)?`<div class="pcard-tags">
-            ${prioridad?`<span class="pcard-tag" style="background:#ede9fe;color:#5b21b6;font-weight:700">⭐ Prioridad ${prioridad}</span>`:''}
-            ${objetivo?`<span class="pcard-tag">🎯 Cortar para el ${item.fecha_objetivo_corte}</span>`:''}
-          </div>`:''}
-          <div class="pcard-foot"><span>${secTitle}</span>${plazo.texto?`<span class="pcard-plazo" title="${tit}" style="background:${fondoPlazo};color:${plazo.color};font-weight:${plazo.peso}">${plazo.texto}</span>`:''}</div>
-        </div>`;
-      });
-      cols+='</div></div>';
-    });
-    cont.innerHTML=cols+'</div>';
-    return;
-  }
-
-  let html='';
-  claves.forEach(clave=>{
-    const lista=grupos[clave].slice().sort((a,b)=>{
-      // Pendiente armar tizada: manda la prioridad que puso Ariel/Stef (los sin prioridad van al final).
-      if(a.secId===b.secId&&(a.prioridad!=null||b.prioridad!=null)){
-        if(a.prioridad==null) return 1;
-        if(b.prioridad==null) return -1;
-        return a.prioridad-b.prioridad;
-      }
-      if(a.atrasado!==b.atrasado) return a.atrasado?-1:1;
-      const fa=a.dias==null?999:a.umbral-a.dias, fb=b.dias==null?999:b.umbral-b.dias;
-      return fa-fb; // lo que está más cerca de demorarse (o más demorado) primero
-    });
-    const numAtrasados=lista.filter(x=>x.atrasado).length;
-    const numVencenHoy=lista.filter(x=>avisoPlazo(x.dias,x.umbral).venceHoy).length;
-    const colorTitulo = pendAgrupar==='empleado' ? colorForPersonName(clave) : 'var(--text)';
-    html+=`<details class="pend-group" open>
-      <summary class="pendientes-group-title" style="color:${colorTitulo};cursor:pointer;list-style:none">
-        ${clave}
-        <span class="sec-count" style="background:${colorTitulo}22;color:${colorTitulo}">${lista.length}</span>
-        ${numAtrasados?`<span class="sec-count" style="background:#fee2e2;color:#991b1b">⚠️ ${numAtrasados} demorado${numAtrasados!==1?'s':''}</span>`:''}
-        ${numVencenHoy?`<span class="sec-count" style="background:#fef3c7;color:#92400e">⏰ ${numVencenHoy} vence${numVencenHoy!==1?'n':''} hoy</span>`:''}
-      </summary>
-      <div class="pend-rows">`;
-    lista.forEach(({item,secTitle,secId,itemId,dias,umbral,objetivo,prioridad,atrasado,resp,accion})=>{
-      const plazo=avisoPlazo(dias,umbral);
-      html+=`<div class="pend-row" style="border-left:3px solid ${atrasado?'#dc2626':plazo.venceHoy?'#f59e0b':'var(--border)'}" onclick="irAItem('${secId}','${itemId}')">
-        <span class="pend-row-code">${item.code||item.name||'(sin código)'}</span>
-        <span class="pend-row-name">${item.name&&item.code?item.name:''}</span>
-        ${pendAgrupar!=='sector'?`<span class="pend-row-tag">${secTitle}</span>`:''}
-        ${pendAgrupar!=='tarea'?`<span class="pend-row-tag">👉 ${accion}</span>`:''}
-        ${pendAgrupar!=='empleado'?`<span class="pend-row-tag">🧍 ${resp}</span>`:''}
-        ${prioridad?`<span class="pend-row-tag" style="color:#5b21b6;font-weight:700">⭐ Prioridad ${prioridad}</span>`:''}
-        ${objetivo?`<span class="pend-row-tag">🎯 Cortar para el ${item.fecha_objetivo_corte}</span>`:''}
-        <span class="pend-row-dias" title="${objetivo?`Fecha objetivo de corte: ${item.fecha_objetivo_corte}`:dias!==null?`En esta tarea hace ${dias} día${dias!==1?'s':''} hábil${dias!==1?'es':''} · plazo: ${umbral} día${umbral!==1?'s':''} hábil${umbral!==1?'es':''}`:''}" style="color:${plazo.color};font-weight:${plazo.peso}">${plazo.texto}</span>
-      </div>`;
-    });
-    html+=`</div></details>`;
-  });
-  cont.innerHTML=html||`<div class="empty-state">No hay pendientes por ahora 🎉</div>`;
-}
 
 // Al tocar una tarjeta en "Pendientes", saltar directo al tablero y tablero correspondiente,
 // abrir la sección si estaba colapsada, y resaltar el ítem para encontrarlo rápido.
@@ -16604,7 +16045,7 @@ let logiNotaPendiente = null;
 db.ref('fabrica_v5/logistica/items').on('value', snap=>{
   logiItemsData = snap.val() || {};
   try{ logiDivRefrescarGrande(); }catch(e){}
-  try{ rdBadge(); rdRefrescar(); }catch(e){}
+  try{ rdRefrescar(); }catch(e){}
   cmpIntentarLimpieza();
   logiBackfillFechaEntrega();
   logiMigrarPrepTransf2611();
@@ -17070,135 +16511,14 @@ function logiRenderStatsPorPersona(){
 // =================== RENDIMIENTO (Logística / Cortadores / Diseño, por persona) ===================
 // Todo esto se arma con marcas de fecha (_at / _ts) que se empezaron a guardar recién ahora —
 // no hay forma de reconstruir esto para fechas anteriores a que se agregó esta pestaña.
-function rendDiaKey(ts){
-  const d=new Date(ts);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
-function rendMondayOf(ts){
-  const d=new Date(ts);
-  const day=d.getDay();
-  const diff=(day===0?-6:1)-day;
-  d.setDate(d.getDate()+diff);
-  d.setHours(0,0,0,0);
-  return d;
-}
-function rendSemanaKey(ts){ return rendDiaKey(rendMondayOf(ts).getTime()); }
-function rendUltimosDias(n){
-  const out=[];
-  const hoy=new Date();
-  for(let i=n-1;i>=0;i--){ const d=new Date(hoy); d.setDate(hoy.getDate()-i); out.push(rendDiaKey(d.getTime())); }
-  return out;
-}
-function rendUltimasSemanas(n){
-  const out=[];
-  const lunes=rendMondayOf(Date.now());
-  for(let i=n-1;i>=0;i--){ const d=new Date(lunes); d.setDate(lunes.getDate()-7*i); out.push(rendDiaKey(d.getTime())); }
-  return out;
-}
-function rendFmtDia(key){ const d=new Date(key+'T00:00:00'); return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}); }
-function rendFmtSemana(key){ const d=new Date(key+'T00:00:00'); return 'Sem. '+d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}); }
 
-function calcularLogistica(modo){
-  const keyFn = modo==='semana' ? rendSemanaKey : rendDiaKey;
-  const out={};
-  Object.values(logiItemsData||{}).forEach(it=>{
-    Object.values(it.grilla||{}).forEach(f=>{
-      if(f.contado_set_by&&f.contado_set_at&&f.contado){
-        const per=keyFn(f.contado_set_at);
-        out[per]=out[per]||{};
-        out[per][f.contado_set_by]=out[per][f.contado_set_by]||{contadas:0,controladas:0};
-        out[per][f.contado_set_by].contadas+=parseInt(f.contado)||0;
-      }
-      ['ok','detalle','fallado','fallado_tela'].forEach(campo=>{
-        const by=f[campo+'_set_by'], at=f[campo+'_set_at'], val=parseInt(f[campo])||0;
-        if(by&&at&&val){
-          const per=keyFn(at);
-          out[per]=out[per]||{};
-          out[per][by]=out[per][by]||{contadas:0,controladas:0};
-          out[per][by].controladas+=val;
-        }
-      });
-    });
-  });
-  return out;
-}
 
-function calcularCortadores(modo){
-  const keyFn = modo==='semana' ? rendSemanaKey : rendDiaKey;
-  const out={};
-  Object.values(sectionsData||{}).forEach(sec=>{
-    Object.values(sec.items||{}).forEach(it=>{
-      if(!it.cortado_por||!it.fecha_corte_ts) return;
-      const per=keyFn(it.fecha_corte_ts);
-      out[per]=out[per]||{};
-      out[per][it.cortado_por]=out[per][it.cortado_por]||{prendas:0,muestras:0};
-      const total=unidadesRealesDeItem(it);
-      if(total>0){
-        out[per][it.cortado_por].prendas+=total;
-      } else {
-        out[per][it.cortado_por].muestras+=1;
-      }
-    });
-  });
-  return out;
-}
 
-function calcularDiseno(modo){
-  const keyFn = modo==='semana' ? rendSemanaKey : rendDiaKey;
-  const out={};
-  Object.values(sectionsData||{}).forEach(sec=>{
-    Object.values(sec.items||{}).forEach(it=>{
-      if(!it.aprobado_por||!it.fecha_aprobada) return;
-      const per=keyFn(it.fecha_aprobada);
-      out[per]=out[per]||{};
-      out[per][it.aprobado_por]=(out[per][it.aprobado_por]||0)+1;
-    });
-  });
-  return out;
-}
 
 // Arma una tabla HTML genérica: filas = períodos (más reciente abajo), columnas = personas
 // detectadas en los datos + una columna "Todos juntos" con el total del campo principal.
-function rendTablaHtml(porPeriodo, periodos, fmtPeriodo, campos, campoLabels, personasOrden, soloTotal){
-  if(soloTotal){
-    const header=`<tr><th style="text-align:left">Período</th>${campos.map(c=>`<th>${campoLabels[c]}</th>`).join('')}</tr>`;
-    const filas=periodos.map(per=>{
-      const datosPer=porPeriodo[per]||{};
-      const totales={}; campos.forEach(c=>totales[c]=0);
-      Object.values(datosPer).forEach(d=>campos.forEach(c=>totales[c]+=parseInt(d[c])||0));
-      const sinDatos=campos.every(c=>!totales[c]);
-      return `<tr${sinDatos?' style="color:var(--text3)"':''}><td>${fmtPeriodo(per)}</td>${campos.map(c=>`<td style="text-align:center;font-weight:700">${totales[c]||''}</td>`).join('')}</tr>`;
-    }).join('');
-    return `<table class="rend-tabla">${header}${filas}</table>`;
-  }
-  const personasSet=new Set();
-  Object.values(porPeriodo).forEach(p=>Object.keys(p).forEach(u=>personasSet.add(u)));
-  let personas=Array.from(personasSet);
-  if(personasOrden) personas=[...personasOrden.filter(p=>personas.includes(p)), ...personas.filter(p=>!personasOrden.includes(p))];
-  if(!personas.length) return '<div class="empty" style="font-size:12px">Todavía no hay datos cargados.</div>';
-  const nombre=u=>USER_DISPLAY[u]||u;
-  const header=`<tr><th style="text-align:left">Período</th>${personas.map(u=>`<th colspan="${campos.length}">${nombre(u)}</th>`).join('')}<th colspan="${campos.length}" style="border-left:2px solid var(--border)">Todos juntos</th></tr>
-    <tr><th></th>${personas.map(()=>campos.map(c=>`<th style="font-weight:400;font-size:10px">${campoLabels[c]}</th>`).join('')).join('')}${campos.map((c,i)=>`<th style="font-weight:400;font-size:10px${i===0?';border-left:2px solid var(--border)':''}">${campoLabels[c]}</th>`).join('')}</tr>`;
-  const filas=periodos.map(per=>{
-    const datosPer=porPeriodo[per]||{};
-    const totales={}; campos.forEach(c=>totales[c]=0);
-    const celdasPersonas=personas.map(u=>{
-      const d=datosPer[u]||{};
-      return campos.map(c=>{ const v=parseInt(d[c])||0; totales[c]+=v; return `<td style="text-align:center">${v||''}</td>`; }).join('');
-    }).join('');
-    const celdasTotal=campos.map((c,i)=>`<td style="text-align:center;font-weight:700${i===0?';border-left:2px solid var(--border)':''}">${totales[c]||''}</td>`).join('');
-    const sinDatos=personas.every(u=>!datosPer[u]);
-    return `<tr${sinDatos?' style="color:var(--text3)"':''}><td>${fmtPeriodo(per)}</td>${celdasPersonas}${celdasTotal}</tr>`;
-  }).join('');
-  return `<table class="rend-tabla">${header}${filas}</table>`;
-}
 
 let rendModo='dia';
-function rendSetModo(m){
-  rendModo=m;
-  document.querySelectorAll('#rend-modo-selector button').forEach(b=>b.classList.toggle('active',b.dataset.modo===m));
-  renderRendimientoTab();
-}
 
 // --- PESTAÑA "📋 Cortes": vista de PRODUCCIÓN. Una fila por artículo (cada artículo de un mismo
 // corte puede estar en una etapa distinta), con N° de corte, fecha de corte, cantidad cortada y
@@ -17517,38 +16837,6 @@ function renderCortesTab(){
 }
 
 
-function renderRendimientoTab(){
-  const el=document.getElementById('rendimiento-board');
-  if(!el) return;
-  const periodos = rendModo==='semana' ? rendUltimasSemanas(8) : rendUltimosDias(14);
-  const fmtPer = rendModo==='semana' ? rendFmtSemana : rendFmtDia;
-
-  const logi=calcularLogistica(rendModo);
-  const cort=calcularCortadores(rendModo);
-  const disCrudo=calcularDiseno(rendModo); // {período: {persona: cantidad}}
-
-  // rendTablaHtml espera un objeto por persona (para poder mostrar varios campos a la vez) —
-  // Diseño solo tiene un número suelto por persona, así que lo envolvemos en {aprobadas: n}.
-  const dis={};
-  Object.entries(disCrudo).forEach(([per,porPersona])=>{
-    dis[per]={};
-    Object.entries(porPersona).forEach(([u,n])=>{ dis[per][u]={aprobadas:n}; });
-  });
-
-  el.innerHTML=`
-    <div class="rend-seccion">
-      <div class="rend-titulo">📦 Logística — contadas y controladas por ${rendModo==='semana'?'semana':'día'}</div>
-      ${rendTablaHtml(logi, periodos, fmtPer, ['contadas','controladas'], {contadas:'Contó',controladas:'Controló'}, ['noemi','nahuel','alejandro','emir'])}
-    </div>
-    <div class="rend-seccion">
-      <div class="rend-titulo">✂️ Cortadores — total del equipo, prendas y muestras cortadas por ${rendModo==='semana'?'semana':'día'}</div>
-      ${rendTablaHtml(cort, periodos, fmtPer, ['prendas','muestras'], {prendas:'Prendas',muestras:'Muestras'}, null, true)}
-    </div>
-    <div class="rend-seccion">
-      <div class="rend-titulo">📐 Diseño — total del equipo, prendas aprobadas por ${rendModo==='semana'?'semana':'día'}</div>
-      ${rendTablaHtml(dis, periodos, fmtPer, ['aprobadas'], {aprobadas:'Aprobó'}, null, true)}
-    </div>`;
-}
 
 // Prioridad manual — un corte marcado como alta o media prioridad sube al principio de
 // su columna sin importar el criterio de orden elegido (fecha o N° de corte).
@@ -18722,24 +18010,6 @@ function logiEditFoto(id){
     }catch(err){ showToast('✗ No se pudo subir la foto'); }
   };
   input.click();
-}
-function logiEditCodigo(id){
-  if(currentUser!=='ariel') return;
-  const it=logiItemsData[id];
-  const nuevo=prompt('Código:', it.code||'');
-  if(nuevo===null) return;
-  db.ref(`fabrica_v5/logistica/items/${id}/code`).set(nuevo.trim());
-  logActivity('Corrigió código en Logística', `${it.code||'(sin código)'} → ${nuevo.trim()}`);
-  showToast('✓ Código actualizado');
-}
-function logiEditNombre(id){
-  if(currentUser!=='ariel') return;
-  const it=logiItemsData[id];
-  const nuevo=prompt('Nombre de la prenda:', it.name||'');
-  if(nuevo===null) return;
-  db.ref(`fabrica_v5/logistica/items/${id}/name`).set(nuevo.trim());
-  logActivity('Corrigió nombre en Logística', `${it.name||''} → ${nuevo.trim()}`);
-  showToast('✓ Nombre actualizado');
 }
 function logiInlineSet(id,campo,el){
   const it=logiItemsData[id];
@@ -22318,8 +21588,8 @@ function dropListaSesion(){
 }
 
 function ocultarTabsMenosActiva(activo){
-  ['tab-diseno','tab-fabrica','tab-talleres','tab-pendientes','tab-resumen','tab-peque','tab-telas','tab-actividad','tab-estampas','tab-logistica','tab-web','tab-costeo','tab-rendimiento','tab-cortes','tab-comerc','tab-histart','tab-drop'].forEach(id=>{
-    document.getElementById(id).classList.toggle('hidden', id!==activo);
+  ['tab-diseno','tab-fabrica','tab-talleres','tab-peque','tab-telas','tab-estampas','tab-logistica','tab-web','tab-costeo','tab-cortes','tab-comerc','tab-histart','tab-drop'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.classList.toggle('hidden', id!==activo);
   });
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
 }
@@ -22335,17 +21605,6 @@ document.getElementById('tab-btn-talleres').onclick=function(){
   ocultarTabsMenosActiva('tab-talleres');
   this.classList.add('active');
   renderSections('talleres');
-};
-document.getElementById('tab-btn-pendientes').onclick=function(){
-  ocultarTabsMenosActiva('tab-pendientes');
-  this.classList.add('active');
-  renderPendientes();
-};
-document.getElementById('tab-btn-resumen').onclick=function(){
-  ocultarTabsMenosActiva('tab-resumen');
-  this.classList.add('active');
-  rdFecha=rdFecha||isoFechaLocal(Date.now());
-  renderResumenDia();
 };
 document.getElementById('tab-btn-peque').onclick=function(){
   ocultarTabsMenosActiva('tab-peque');
@@ -22367,11 +21626,6 @@ document.getElementById('tab-btn-histart').onclick=function(){
   ocultarTabsMenosActiva('tab-histart');
   this.classList.add('active');
   renderHistorialArticulo();
-};
-document.getElementById('tab-btn-actividad').onclick=function(){
-  ocultarTabsMenosActiva('tab-actividad');
-  this.classList.add('active');
-  renderActividad();
 };
 document.getElementById('tab-btn-estampas').onclick=function(){
   ocultarTabsMenosActiva('tab-estampas');
@@ -22398,11 +21652,6 @@ document.getElementById('tab-btn-costeo').onclick=function(){
   this.classList.add('active');
   closeCosteoDetail();
   renderCosteoTab();
-};
-document.getElementById('tab-btn-rendimiento').onclick=function(){
-  ocultarTabsMenosActiva('tab-rendimiento');
-  this.classList.add('active');
-  renderRendimientoTab();
 };
 document.getElementById('tab-btn-cortes').onclick=function(){
   ocultarTabsMenosActiva('tab-cortes');

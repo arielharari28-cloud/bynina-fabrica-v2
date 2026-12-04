@@ -11728,6 +11728,10 @@ function tabPrincipales(user){ const allowed=TAB_VISIBILITY[user]||TAB_ORDER_DEF
 function tabMas(user){ const allowed=TAB_VISIBILITY[user]||TAB_ORDER_DEFAULT, pr=tabPrincipales(user); return TAB_ORDER_DEFAULT.filter(t=>allowed.includes(t)&&!pr.includes(t)); }
 function applyTabBar(alEntrar){
   const user=quienSoy(); if(!user) return;
+  if(alEntrar) setTimeout(()=>{ // la pestaña que se abre sola al entrar también cuenta (si no, quien tiene una sola pestaña nunca suma)
+    const a=document.querySelector('.tabs .tab.active:not(#tab-btn-mas)'); if(!a) return;
+    try{ db.ref(`fabrica_v5/uso/${user}/${a.id.replace('tab-btn-','')}/${isoFechaLocal(Date.now())}`).set(firebase.database.ServerValue.increment(1)); }catch(e){}
+  },800);
   const cont=document.querySelector('.tabs'); if(!cont) return;
   const allowed=TAB_VISIBILITY[user]||TAB_ORDER_DEFAULT, pr=tabPrincipales(user), mas=tabMas(user);
   TAB_ORDER_DEFAULT.forEach(id=>{ const b=document.getElementById(id); if(b) b.classList.toggle('hidden',!pr.includes(id)); });

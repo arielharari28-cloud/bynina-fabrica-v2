@@ -1116,6 +1116,7 @@
   <div class="main">
     <div id="aviso-tela"></div>
     <div id="avisos-noe"></div>
+    <div id="aviso-precio-taller"></div>
     <div class="tabs">
       <button class="tab active" id="tab-btn-diseno">Diseño</button>
       <button class="tab" id="tab-btn-fabrica">Fábrica</button>
@@ -3985,6 +3986,7 @@ db.ref('fabrica_v5/sections').on('value',snap=>{
     publishPendientesResumen();
     renderMisPendientesBadge();
     renderAvisosNoe();
+    try{ renderAvisoPrecioTaller(); }catch(e){console.error(e)}
     try{ renderAvisoTela(); revTelaMigrarHoy(); }catch(e){}
     if(!document.getElementById('mis-pendientes-panel').classList.contains('hidden')) renderMisPendientesPanel();
   });
@@ -4114,6 +4116,31 @@ function renderAvisosNoe(){
     ${l.map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f0d9a8">
       <div style="min-width:0"><div style="font-weight:700;font-size:13px">${esc(a.code?a.code+' · ':'')}${esc(a.name||'(sin nombre)')}</div><div style="font-size:12px">${esc(a.texto)} · ${cuandoAviso(a.ts)}</div></div>
       <div style="display:flex;gap:6px;flex:none"><button class="btn-sm" onclick="avisoNoeVer('${a.id}')">Ver</button><button class="btn-sm" onclick="avisoNoeVisto('${a.id}')">Visto</button></div></div>`).join('')}
+  </div>`;
+}
+// Dic 2026: el corte puede salir a taller sin precio, pero a los 2 días se le pide a Noelia que lo cargue,
+// porque con el precio la deuda con el taller se carga sola en egresos cuando entrega.
+function cortesSinPrecioAtrasados(){
+  const l=[];
+  PIPELINE_TALLERES_SECS.forEach(secId=>{const sec=sectionsData[secId];if(!sec)return;
+    Object.entries(sec.items||{}).forEach(([itemId,it])=>{
+      if(!it||it.es_complemento||!it.numero_corte||parseFloat(it.precio_taller)>0)return;
+      if(typeof esFantasmaAvio==='function'&&esFantasmaAvio(it))return;
+      const ts=it.fecha_salida_taller||it.fecha_corte_ts||it.fecha_etapa;const d=diasEntre(ts);
+      if(d!=null&&d>=2)l.push({secId,itemId,it,dias:d});});});
+  return l.sort((a,b)=>b.dias-a.dias);
+}
+function renderAvisoPrecioTaller(){
+  const c=document.getElementById('aviso-precio-taller');if(!c)return;
+  const yo=quienSoy();if(!(yo==='noelia'||yo==='ariel')){c.innerHTML='';return;}
+  const l=cortesSinPrecioAtrasados();if(!l.length){c.innerHTML='';return;}
+  const esc=t=>String(t||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+  c.innerHTML=`<div style="background:#fbeef1;border:1px solid #9B5C6B;border-radius:12px;padding:10px 14px;margin:0 0 12px;color:#9B5C6B">
+    <div style="font-weight:700;font-size:14px;margin-bottom:2px">${l.length===1?'1 corte salió hace más de 2 días sin precio de taller':l.length+' cortes salieron hace más de 2 días sin precio de taller'}</div>
+    <div style="font-size:12px;margin-bottom:6px">Cargá el precio por prenda: con eso, cuando el taller entregue, la deuda se carga sola en egresos.</div>
+    ${l.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #ecd3da;flex-wrap:wrap">
+      <div style="min-width:0;color:var(--text)"><div style="font-weight:700;font-size:13px">Corte ${esc(x.it.numero_corte)} · ${esc(x.it.code||'')} ${esc(x.it.name||'')}</div><div style="font-size:12px;color:var(--text2)">${esc(x.it.taller_corte||'Sin taller')} · hace ${x.dias} días</div></div>
+      <span style="display:inline-flex;align-items:center;gap:4px;font-size:12px">$ <input type="number" min="0" placeholder="por prenda" style="width:90px;border:1px solid #9B5C6B;border-radius:6px;padding:4px 6px" onchange="setPrecioTallerCorte('${x.secId}','${x.itemId}',this.value)"></span></div>`).join('')}
   </div>`;
 }
 function avisoNoeVisto(id){

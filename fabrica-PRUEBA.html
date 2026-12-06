@@ -4126,6 +4126,7 @@ function cortesSinPrecioAtrasados(){
     Object.entries(sec.items||{}).forEach(([itemId,it])=>{
       if(!it||it.es_complemento||!it.numero_corte||parseFloat(it.precio_taller)>0)return;
       if(typeof esFantasmaAvio==='function'&&esFantasmaAvio(it))return;
+      if(esMinisur(it))return; // Mini Sur: el precio lo maneja Peque, no Noelia
       const ts=it.fecha_salida_taller||it.fecha_corte_ts||it.fecha_etapa;const d=diasEntre(ts);
       if(d!=null&&d>=2)l.push({secId,itemId,it,dias:d});});});
   return l.sort((a,b)=>b.dias-a.dias);

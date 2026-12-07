@@ -6613,7 +6613,9 @@ function utComplementosHtml(it){
     else if(f.secId==='sFIN'||f.secId==='s6'||TALLERES_TAB_SECS.includes(f.secId)){ est='retirado'; bg='#eaf3de'; fg='#27500a'; }
     else { est='en fábrica'; bg='#fef3c7'; fg='#92400e'; }
     const tip=`${que} ${c.numero} · ${est} · ${comb}${est==='pendiente retiro'&&acc?' · tocá para confirmar el retiro':''}`;
-    return `<span class="ut-flag" title="${utEsc(tip)}"${acc} style="margin-left:0;background:${bg};color:${fg};border-color:${fg};${acc?'cursor:pointer':''}">🧩 ${utEsc(c.numero)}${est==='retirado'?' ✓':est==='pendiente retiro'?' · retiro':est==='sin cortar'?' · sin cortar':''}</span>`;
+    const combCorto=f&&f.item.combinacion?(f.item.combinacion.modo==='comb'?'contra tono':'a tono'):'';
+    const lbl=est==='retirado'?`🧵 ${utEsc(que)} ${utEsc(c.numero)} ✓`:est==='pendiente retiro'?`🧵 ${utEsc(que)} ${utEsc(c.numero)} · retiro`:`🧵 Falta ${utEsc(que.toLowerCase())} ${utEsc(c.numero)}${est==='sin cortar'?' · sin cortar':''}${combCorto?' · '+combCorto:''}`;
+    return `<span class="ut-flag" title="${utEsc(tip)}"${acc} style="margin-left:0;background:${bg};color:${fg};border-color:${fg};${acc?'cursor:pointer':''}">${lbl}</span>`;
   }).filter(Boolean);
   return pills.length?`<div style="display:flex;flex-direction:column;gap:2px;margin-top:2px">${pills.join('')}</div>`:'';
 }
@@ -13860,6 +13862,69 @@ function cmpStripHtml(secId,itemId,item,sec){
         ?`<div style="font-weight:700;margin-bottom:4px">Lo que se cortó en el ${cmpEsc(item.complemento_de.numero)}:</div>${cmpReferenciaHtml(p)}`
         :`<div style="color:var(--warn-text);font-weight:600">⏳ Orden de corte bloqueada hasta que se termine de cortar el ${cmpEsc(item.complemento_de.numero)}.</div>`}`);
   }
+  return ccBloqueBase(secId,itemId,item,sec);
+}
+// ===== Cuello / collareta dentro del corte (dic 2026) =====
+// Todo lo del cuello vive en la tarjeta del corte base: la collareta (misma tiza, rollos del corte)
+// y los complementos de otra tiza (230B…) con su combinación, tiza y estado, editables desde acá.
+// La tarjeta del complemento sigue existiendo solo como tarea de tizada/corte para Peque y Noelia.
+function cmpFaltanDelCorte(numero){
+  const k=corteKeyFrom(String(numero||'')); if(!k) return [];
+  const comps={}; cmpArticulosDeCorte(numero).forEach(a=>Object.values(a.item.complementos||{}).forEach(c=>{ if(c&&c.numero) comps[c.numero]=c; }));
+  return Object.values(comps).map(c=>{ const f=cmpFind(c.numero); const que=(f&&f.item.complemento_de&&f.item.complemento_de.que)||c.que||'Complemento';
+    if(f&&f.secId===SEC_CMP_ENTREGADO) return null;
+    if(!f||!cmpCortado(f)) return {numero:c.numero,que,motivo:'todavía no se cortó'};
+    if(f.secId==='sFIN'&&!f.item.retirado_taller) return {numero:c.numero,que,motivo:'está cortado pero el taller todavía no lo retiró'};
+    if(!cmpEntregado(f)) return {numero:c.numero,que,motivo:'está cortado pero no salió al taller'};
+    return null; }).filter(Boolean);
+}
+function ccModoCorto(d){ return !d?'sin definir':d.modo==='comb'?'contra tono':'a tono'; }
+// Modo de las otras piezas del corte (para avisar si una está a tono y otra combinada).
+function ccModosDelCorte(item){ const l=[]; const i=ccInfo(item)||{comps:[],cols:[]};
+  i.comps.forEach(c=>{ const f=cmpFind(c.numero); if(f&&f.item.combinacion) l.push({que:`${(f.item.complemento_de&&f.item.complemento_de.que)||c.que||'Complemento'} ${c.numero}`,modo:f.item.combinacion.modo||'tono'}); });
+  i.cols.forEach(x=>l.push({que:'Collareta'+(i.varios&&x.code?' '+x.code:''),modo:(x.c&&x.c.modo)||'tono'})); return l; }
+function ccBloqueBase(secId,itemId,item,sec){
+  const comps=Object.entries(item.complementos||{}).sort((a,b)=>a[0].localeCompare(b[0]));
+  const puede=cmpPuedeCrear(secId,sec,item);
+  const enDiseno=getBoard(sec)==='diseno'||String((sec&&sec.tipo)||'').startsWith('muestra');
+  const col=enDiseno?'':colCuerpoBaseHtml(secId,itemId,item);
+  if(!comps.length&&!puede&&!col) return '';
+  const cortado=cmpCortado({secId,itemId,item,sec});
+  const pendSin=Object.keys(item.sin_complemento||{}).filter(L=>{ const f=cmpFind(String(item.numero_corte).trim()+L); return !cmpEntregado(f); });
+  const ed=currentUser==='ariel'||currentUser==='peque';
+  const pill=(t,bg,fg)=>`<span style="display:inline-block;border-radius:40px;padding:2px 10px;font-size:11px;font-weight:700;background:${bg};color:${fg}">${t}</span>`;
+  const subs=comps.map(([L,c])=>{
+    const f=cmpFind(c.numero); const que=(f&&f.item.complemento_de&&f.item.complemento_de.que)||c.que||'Complemento';
+    let est;
+    if(!f) est=pill('No encontrado','#fee2e2','#991b1b');
+    else if(f.secId===SEC_CMP_ENTREGADO||(cmpEntregado(f)&&!(f.secId==='sFIN'&&!f.item.retirado_taller))) est=pill('✓ En taller','#eaf3de','#27500a');
+    else if(cmpCortado(f)) est=pill(f.secId==='sFIN'?'Cortado · pendiente retiro':'Cortado','#fef3c7','#92400e');
+    else if(!cortado) est=pill(`Esperando que se corte el ${cmpEsc(item.numero_corte)}`,'#f3efe7','#6b5d4f');
+    else est=pill('Pendiente cortar','#9B5C6B','#fff');
+    const fi=f&&f.item||{};
+    const tiza=[fi.largo_capa?`largo capa ${cmpEsc(fi.largo_capa)}`:'',fi.curva?`curva ${cmpEsc(fi.curva)}`:'',fi.tela?cmpEsc(fi.tela):''].filter(Boolean).join(' · ');
+    const tizaHtml=tiza?`<div style="color:var(--text2);margin-top:6px">Tiza del ${cmpEsc(que.toLowerCase())}: ${tiza}</div>`:(f&&!cmpCortado(f)?`<div style="color:var(--warn-text);margin-top:6px">Falta cargar la tiza del ${cmpEsc(que.toLowerCase())} (Peque)</div>`:'');
+    const comb=f?`<div style="margin-top:8px">${colCombHtml(f.secId,f.itemId,'combinacion',fi.combinacion,colBaseComplemento(fi),fi.tela,'el '+cmpEsc(que.toLowerCase()),telasDeItem(fi))}</div>`:'';
+    const quitar=ed?`<button class="btn-sm" title="Quitar" aria-label="Quitar ${cmpEsc(que)}" style="color:var(--danger)" onclick="cmpQuitarDelBase('${secId}','${itemId}','${L}')">✕</button>`:'';
+    return `<div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-top:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <span><b>${cmpEsc(que)} ${cmpEsc(c.numero)}</b> <small style="color:var(--text2)">· otra tiza · ${cmpEsc(ccModoCorto(fi.combinacion))}</small></span>
+        <span style="display:flex;gap:6px;align-items:center">${est}${f?`<button class="btn-sm" onclick="irAItem('${f.secId}','${f.itemId}')">${cmpCortado(f)?'Ver':'Tiza y corte'} →</button>`:''}${quitar}</span>
+      </div>${comb}${tizaHtml}</div>`;
+  }).join('');
+  // Aviso de piezas que no coinciden (ej. corte 230: collareta cargada a tono y cuello 230B combinado).
+  const modos=ccModosDelCorte(item); const distintos=new Set(modos.map(m=>m.modo)).size>1;
+  const avisoModo=distintos?`<div style="background:#fde8e4;color:#9a2b1c;border-radius:8px;padding:7px 10px;margin-top:8px">⚠️ No coinciden: ${modos.map(m=>`${cmpEsc(m.que)} ${m.modo==='comb'?'contra tono':'a tono'}`).join(' · ')}. Si es la misma pieza, dejala cargada una sola vez y con la combinación correcta.</div>`:'';
+  const btnCol=!item.collareta&&colPuedeConfig()&&!enDiseno?`<button class="btn-sm" onclick="colActivar('${secId}','${itemId}')">+ Collareta (misma tiza)</button>`:'';
+  const btnCmp=puede?`<button class="btn-sm" style="border:1.5px solid var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:800" onclick="cmpCrear('${secId}','${itemId}')">+ Cuello u otra pieza de otra tiza</button>`:'';
+  return `<div style="margin:-4px 0 10px;padding:10px 12px;border-radius:0 0 10px 10px;background:#f4f6fa;font-size:12px;border:1px solid #416096;border-top:0">
+    <div style="font-weight:800;color:#416096;font-size:13px">🧵 Cuello / collareta</div>
+    ${pendSin.length?`<div style="color:#9a3412;font-weight:800;margin-top:6px">SE CORTÓ SIN ${pendSin.length>1?'COMPLEMENTOS':'EL COMPLEMENTO'} — ESPERANDO ENTREGAR A TALLER (${pendSin.map(L=>cmpEsc(String(item.numero_corte).trim()+L)).join(', ')}) · Logística no deja cerrar el control hasta que llegue</div>`:''}
+    ${avisoModo}${subs}${col}
+    ${(btnCol||btnCmp)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${btnCol}${btnCmp}</div>`:''}
+  </div>`;
+}
+function cmpStripBaseViejo(secId,itemId,item,sec){
   const comps=Object.entries(item.complementos||{}).sort((a,b)=>a[0].localeCompare(b[0]));
   const puede=cmpPuedeCrear(secId,sec,item);
   if(!comps.length&&!puede) return '';
@@ -13943,14 +14008,17 @@ function colStripHtml(secId,itemId,item,sec){
     </div>`;
     return caja(`${telasBox}<div style="font-weight:700;margin-bottom:6px">🎨 ${cmpEsc((item.complemento_de&&item.complemento_de.que)||'Complemento')} por color base${telas.length>1?' (lo que ve el cortador)':''}</div>${colCombHtml(secId,itemId,'combinacion',item.combinacion,bases,tela,'el complemento',telas)}`);
   }
-  const c=item.collareta;
-  if(!c){ return colPuedeConfig()?caja(`<button class="btn-sm" onclick="colActivar('${secId}','${itemId}')">+ Lleva collareta</button>`):''; }
+  return ''; // en el corte normal la collareta va dentro del bloque "Cuello / collareta" (ccBloqueBase)
+}
+function colCuerpoBaseHtml(secId,itemId,item){
+  const c=item.collareta; if(!c) return '';
+  const caja=html=>`<div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-top:8px">${html}</div>`;
   const usos=Object.entries(c.usos||{}); const totU=usos.reduce((s,[,u])=>s+(Number(u.usado)||0),0);
   const filasU=usos.map(([k,u])=>{const r=u.stockId?tsData.rollos[u.stockId]:null;
     if(u.deCorte) return `<div style="display:grid;grid-template-columns:70px 1fr 110px 24px;gap:6px;align-items:center;margin-top:4px"><b>${r?tsEsc(r.codigo):'Fuera app'}</b><span>${tsEsc(u.color||(r&&r.color)||'')}${u.metros?` · ${tsFmt(Number(u.metros)||0,2)} m`:''} <small style="color:var(--text2)">· cargado en los rollos del corte</small></span><span>${tsFmt(Number(u.usado)||0,2)} kg</span><span></span></div>`;const pend=r&&r.usos&&Object.values(r.usos).some(x=>x&&x.pendiente&&x.corte===item.numero_corte&&x.code===('collareta '+(item.code||'')));
     return `<div style="display:grid;grid-template-columns:70px 1fr 110px 24px;gap:6px;align-items:center;margin-top:4px"><b>${r?tsEsc(r.codigo):'—'}</b><span>${r?`<b>${tsFmt(tsNum(r.inicial),2)} kg</b> · `+tsEsc(r.color)+`${(()=>{const sin={...(r.usos||{})};delete sin[colCtxDe(item)];const antes=tsRestanteDe({...r,usos:sin});return Math.abs(antes-tsNum(r.inicial))>0.009?` · tenía ${tsFmt(antes,2)} antes de la collareta`:'';})()} · queda ${tsFmt(tsRestanteDe(r),2)}`:'rollo borrado'}${pend?' <small style="color:#b45309">· pendiente de revisión</small>':''}</span>
       ${colPuedeUsos()?`<span><input type="text" inputmode="decimal" value="${String(u.usado||'').replace('.',',')}" placeholder="kg usados" style="width:80px;padding:4px 6px;border:1px solid var(--border);border-radius:6px" onchange="colSetUsado('${secId}','${itemId}','${k}',this.value)"> kg</span><button class="btn-sm" aria-label="Quitar" onclick="colQuitarUso('${secId}','${itemId}','${k}')">✕</button>`:`<span>${tsFmt(Number(u.usado)||0,2)} kg</span><span></span>`}</div>`}).join('');
-  return caja(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b>🧵 Collareta</b>
+  return caja(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span><b>Collareta</b> <small style="color:var(--text2)">· misma tiza (rollos del corte) · ${cmpEsc(ccModoCorto(c))}</small></span>
       ${colPuedeConfig()?`<span style="display:flex;gap:6px"><button class="btn-sm" onclick="colElegirTela('${secId}','${itemId}')">${c.tela?cmpEsc(c.tela):'Elegir tela…'}</button><button class="btn-sm" onclick="colQuitar('${secId}','${itemId}')">Quitar</button></span>`:`<span>${cmpEsc(c.tela||'—')}</span>`}</div>
     ${colCombHtml(secId,itemId,'collareta',c,colBaseColores(item),c.tela,'collareta')}
     <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Rollos de collareta usados${totU?` · ${tsFmt(totU,2)} kg`:''}</b>
@@ -13973,7 +14041,14 @@ function colElegirTela(secId,itemId){ if(!colPuedeConfig()) return; telaPicker('
 function colQuitar(secId,itemId){ if(!colPuedeConfig()) return; const it=sectionsData[secId].items[itemId],c=it.collareta||{};
   if(Object.keys(c.usos||{}).length&&!confirm('Esta collareta tiene rollos cargados. Si la quitás, se sacan esos usos del stock. ¿Seguir?')) return;
   colAplicarStock(it,{}); colRef(secId,itemId).child('collareta').remove(); }
-function colSetModo(secId,itemId,campo,modo){ if(!colPuedeConfig()) return; colRef(secId,itemId).child(`${campo}/modo`).set(modo); }
+function colSetModo(secId,itemId,campo,modo){ if(!colPuedeConfig()) return;
+  // Avisa si deja una pieza a tono y otra del mismo corte contra tono (pasó en el corte 230).
+  try{ const it=sectionsData[secId].items[itemId]; const base=it.es_complemento?((cmpBaseDe(it)||{}).item):it;
+    const otras=base?ccModosDelCorte(base).filter(m=>!(it.es_complemento?m.que.endsWith(' '+it.numero_corte):m.que.startsWith('Collareta'))):[];
+    const choca=otras.filter(m=>m.modo!==modo);
+    if(choca.length&&!confirm(`Ojo: ${choca.map(m=>`${m.que} está ${m.modo==='comb'?'contra tono':'a tono'}`).join(' y ')}.\n\nVas a poner ${campo==='collareta'?'la collareta':'esta pieza'} ${modo==='comb'?'contra tono':'a tono'}. ¿Son piezas distintas y está bien así?`)) return;
+  }catch(e){ console.error(e); }
+  colRef(secId,itemId).child(`${campo}/modo`).set(modo); }
 function colElegirDestino(secId,itemId,campo,enc){ if(!colPuedeConfig()) return; const base=decodeURIComponent(enc),it=sectionsData[secId].items[itemId];
   const k0=colK(base),mt=campo!=='collareta'&&it[campo]&&it[campo].mapa&&it[campo].mapa[k0]&&it[campo].mapa[k0].tela;
   if(campo!=='collareta'&&telasDeItem(it).length>1&&!mt){ showToast('Primero elegí de qué tela sale ese color'); return; }
@@ -18288,7 +18363,9 @@ function logiRenderDetail(id){
     (!bloqueado && filas.length ? `<button class="btn-sm" style="margin-top:10px;margin-left:8px" onclick="logiOpenClasifGridModal('${id}')">🔢 Cargar OK/Detalle/Fallado por grilla</button>` : '');
 
   const totalClasificadas = totalOk+totalDetalle+totalFallado+totalFalladoTela;
-  const puedeCerrar = !cerrado && filas.length>0 && totalContado>0 && totalPorControlar===0 && faltanteSinMotivo===0;
+  // Dic 2026: si al corte le falta el cuello/complemento, no se puede cerrar el control (y se dice por qué).
+  const faltaCmp = (()=>{ try{ return cerrado?[]:cmpFaltanDelCorte(it.numero_corte); }catch(e){ console.error(e); return []; } })();
+  const puedeCerrar = !cerrado && filas.length>0 && totalContado>0 && totalPorControlar===0 && faltanteSinMotivo===0 && !faltaCmp.length;
 
   const kpi=(l,v,c)=>`<div class="ld-kpi"><span>${l}</span><b style="color:${c}">${v}</b></div>`;
   document.getElementById('logi-detail-kpis').innerHTML = filas.length
@@ -18324,7 +18401,8 @@ function logiRenderDetail(id){
       ? `<button class="btn-sm" ${puedeGuardarPendiente?'':'disabled'} onclick="logiGuardarPendienteControlar('${id}')" style="margin-right:6px">💾 Guardar y dejar pendiente controlar</button>`
       : '';
     const avisoFaltante = faltanteSinMotivo>0 ? `<div style="text-align:center;font-size:12px;color:#b0392f;margin-bottom:6px">⚠️ Falta escribir el motivo del faltante en ${faltanteSinMotivo} fila${faltanteSinMotivo!==1?'s':''} — es obligatorio para cerrar</div>` : '';
-    html += avisoControl + avisoFaltante + yaMarcado + `<div class="logi-summary-bar">
+    const avisoCuello = faltaCmp.length ? `<div style="background:#fde8e4;color:#9a2b1c;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:12.5px;text-align:left">🔒 <b>No se puede cerrar el control todavía:</b> ${faltaCmp.map(x=>`el ${utEsc(String(x.que).toLowerCase())} ${utEsc(x.numero)} ${utEsc(x.motivo)}`).join('; ')}. El taller tiene que coser ${faltaCmp.length>1?'esas piezas':'esa pieza'} antes de entregar el corte completo. Si ya vino cosido o se cortó como collareta del corte, avisale a Ariel para que lo saque del corte.</div>` : '';
+    html += avisoControl + avisoFaltante + avisoCuello + yaMarcado + `<div class="logi-summary-bar">
       <div class="logi-totals">${totalContado} / ${totalEsperado||'—'} contadas</div>
       <div>${btnGuardarPendiente}<button class="logi-close-btn" ${puedeCerrar?'':'disabled'} onclick="logiCerrarConteo('${id}')">${(()=>{const s=logiSigueA(it);return s?'Cerrar control → Facturar y sigue a '+utEsc(s):logiEsMinisur(it)?'Cerrar control → Finalizar (Mini Sur)':'Cerrar control → Pendiente dividir';})()}</button></div>
     </div>`;
@@ -18844,6 +18922,7 @@ function logiCerrarSiguioOtroTaller(itemId,silencioso){
 }
 function logiCerrarConteo(itemId){
   const it=logiItemsData[itemId];
+  try{ const fc=cmpFaltanDelCorte(it&&it.numero_corte); if(fc.length){ showToast(`🔒 No se puede cerrar: ${fc.map(x=>`el ${String(x.que).toLowerCase()} ${x.numero} ${x.motivo}`).join('; ')}`); return; } }catch(e){ console.error(e); }
   const sigueA=logiSigueA(it);
   if(sigueA){
     if(!confirm(`¿Cerrar el control de la entrega de ${it.taller||'costura'}? Queda lista para facturarle a ${it.taller||'el taller'} y el corte sigue a ${sigueA} — NO pasa a dividir (se divide después, con la última entrega).`)) return;

@@ -8460,7 +8460,7 @@ function buildItemBase(secId,itemId,item,sec,idx,total){
   const pedidoSinAvioHtml=item.pedido_sin_avio?`<div style="font-size:11px;color:var(--warn-text);background:var(--warn-bg);border-radius:6px;padding:4px 8px;margin:2px 0 6px">🔔 <strong>${USER_DISPLAY[item.pedido_sin_avio.por]||item.pedido_sin_avio.por}</strong> pidió sacar sin avío — ${fmtTime(item.pedido_sin_avio.fecha)}</div>`:'';
   const canEntregarRevision=secId==='sFIN'&&((currentUser==='ariel'||currentUser==='stef')||currentUser==='peque'||esTalleres());
   const flujoCorteHtml = secId==='s3' ? buildFlujoPreCorte(secId,itemId,item,canCortar) : '';
-  const listoParaCortar = secId!=='s3' || (encimadoTerminadoGrupo(item) && !item.sin_confirmar);
+  const listoParaCortar = secId!=='s3' || (encimadoTerminadoGrupo(item) && !item.sin_confirmar && estadoRollosGrupo(item).completos);
   const canConfirmarCorte = secId==='s3'&&((currentUser==='ariel'||currentUser==='stef')||(currentUser==='emir'&&liquidarTelaGrupo(item)));
   const sinConfirmarHtml = secId==='s3' ? (item.sin_confirmar
     ? `<div class="cortada-row" style="background:var(--warn-bg);border-radius:6px;padding:6px 8px;margin:4px 0">
@@ -8854,8 +8854,11 @@ function autorizarCapasIncompletas(secId,itemId){
   const item=sectionsData[secId].items[itemId];
   const corteKey=corteKeyFrom(item.numero_corte);
   if(!corteKey) return;
+  const st=estadoRollosGrupo(item);
+  if(!st.count||st.faltanKg.length){ showToast('⛔ '+(st.count?'Falta el Kg/Mts de algún rollo':'No hay ningún rollo cargado')+' — eso no se puede autorizar'); return; }
   db.ref(`fabrica_v5/grupos_corte/${corteKey}/pedido_capas_incompletas`).remove();
-  setEncimadoTerminado(secId,itemId,true);
+  db.ref(`fabrica_v5/grupos_corte/${corteKey}/capas_incompletas_autorizadas`).set(true);
+  setEncimadoTerminado(secId,itemId,true,true);
   logActivity('Autorizó encimado con capas incompletas',`Corte ${item.numero_corte}`);
 }
 
@@ -9909,12 +9912,38 @@ function setTizaImpresa(secId,itemId,val){
   showToast(val?'🖨️ Tiza impresa — ya se puede empezar a encimar':'↩ Tiza deshecha');
 }
 
-function setEncimadoTerminado(secId,itemId,val){
+// Estado de los rollos cargados de un corte (a nivel grupo/N° de corte). Es la misma regla que
+// usa el panel de Cortes próximos a sacar, pero centralizada para que NINGÚN camino (ficha,
+// Mi día, botón directo) deje marcar encimado o cortado sin los rollos que se usaron.
+function estadoRollosGrupo(item){
+  const corteKey=corteKeyFrom(item&&item.numero_corte);
+  const g=corteKey?(gruposCorteData[corteKey]||{}):{};
+  const rollos=Object.values(g.rollos||{}).filter(r=>r&&(r.color||r.kgmts||r.capas));
+  const req={}, carg={}, sinKg=[];
+  Object.values(g.capas||{}).forEach(r=>{ if(r&&r.color) req[r.color]=(req[r.color]||0)+(parseFloat(r.capas)||0); });
+  rollos.forEach(r=>{ if(!r.color) return; carg[r.color]=(carg[r.color]||0)+(parseFloat(r.capas)||0); if(!parseFloat(r.kgmts)) sinKg.push(r.color); });
+  const faltantes=Object.keys(req).filter(c=>(carg[c]||0)<req[c]);
+  const faltanKg=[...new Set(sinKg)];
+  const esLiquidar=!!g.liquidar_tela;
+  const autorizado=!!g.capas_incompletas_autorizadas;
+  // Mínimo innegociable: al menos un rollo y todos con Kg/Mts. Las capas por color pueden
+  // faltar solo si Ariel/Stef lo autorizaron (o si es liquidación de tela).
+  const minimoOk=rollos.length>0&&faltanKg.length===0;
+  const completos=minimoOk&&(esLiquidar||autorizado||faltantes.length===0);
+  let motivo='';
+  if(!rollos.length) motivo='Faltan cargar los rollos utilizados';
+  else if(faltanKg.length) motivo='Falta el Kg/Mts de: '+faltanKg.join(', ');
+  else if(!completos) motivo='Faltan rollos de: '+faltantes.join(', ')+' (o pedir autorización a Ariel)';
+  return {completos,motivo,faltantes,faltanKg,count:rollos.length,esLiquidar,autorizado,grupo:g};
+}
+
+function setEncimadoTerminado(secId,itemId,val,forzarAutorizado){
   if(!puedeCargarCorte(sectionsData[secId]&&sectionsData[secId].items[itemId])){ showToast('Esto lo cargan solo Noelia o Ariel (Mini Sur también Peque)'); return; }
   const item=sectionsData[secId].items[itemId];
   const corteKey=corteKeyFrom(item.numero_corte);
   if(!corteKey) return;
   const grupo=gruposCorteData[corteKey]||{};
+  if(val&&!forzarAutorizado){ const st=estadoRollosGrupo(item); if(!st.completos){ showToast('⛔ '+st.motivo+' — sin eso no se puede marcar el encimado'); return; } }
   const updates={};
   updates[`fabrica_v5/grupos_corte/${corteKey}/encimado_terminado`]=val;
   if(val&&!grupo.fecha_paso_encimado) updates[`fabrica_v5/grupos_corte/${corteKey}/fecha_paso_encimado`]=Date.now();
@@ -9992,6 +10021,10 @@ function marcarCorteRealizado(secId,itemId){
   const corteKey=corteKeyFrom(item.numero_corte);
   const grupo=corteKey?(gruposCorteData[corteKey]||{}):{};
   const miembros=corteKey?[[itemId,item],...otrosDelMismoCorte(secId,itemId,item)]:[[itemId,item]];
+  // Barrera final: no se marca cortado sin los rollos usados (aunque el encimado haya quedado
+  // marcado por otro camino o los rollos se hayan borrado después).
+  const stRollos=estadoRollosGrupo(item);
+  if(!stRollos.completos){ showToast('⛔ '+stRollos.motivo+' — cargalos antes de marcar cortado'); return; }
 
   const hoy=new Date();
   const fechaDefault=hoy.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -12080,7 +12113,7 @@ function getMisPendientesArielStef(){
 function getMisPendientesArimoron(){
   const list=[];
   Object.entries(sectionsData['s3']?.items||{}).forEach(([itemId,item])=>{
-    if(encimadoTerminadoGrupo(item)&&!item.sin_confirmar&&!item.done) list.push({secId:'s3',itemId,item,texto:'Listo para marcar cortado',ts:item.fecha_etapa||item.fecha_ingreso||0});
+    if(encimadoTerminadoGrupo(item)&&!item.sin_confirmar&&!item.done) list.push({secId:'s3',itemId,item,texto:(estadoRollosGrupo(item).completos?'Listo para marcar cortado':'Encimado marcado pero '+estadoRollosGrupo(item).motivo.toLowerCase()),ts:item.fecha_etapa||item.fecha_ingreso||0});
   });
   return list;
 }
@@ -14210,8 +14243,13 @@ function fichaCorteResumenHtml(secId,itemId,item,sec,completa){
   else if(actual===1){ quien='Ariel'; que='Cargar la orden de corte'; if(yo==='ariel') acciones=btnP('📋 Cargar orden',`openOrdenCorteModal('${secId}','${itemId}')`); }
   else if(actual===2){ quien='Noelia'; que='Imprimir la tiza'; if(['ariel','noelia'].includes(yo)||puedeCorte) acciones=btnP('🖨️ Tiza impresa',`setTizaImpresa('${secId}','${itemId}',true)`); }
   else if(actual===3&&g.pedido_capas_incompletas){ quien='Ariel'; que=`Autorizar encimado con capas incompletas (lo pidió ${USER_DISPLAY[g.pedido_capas_incompletas.por]||g.pedido_capas_incompletas.por||'alguien'})`; if(puedeAriel) acciones=btnP('✅ Autorizar',`autorizarCapasIncompletas('${secId}','${itemId}')`)+btnP('✕ Rechazar',`rechazarCapasIncompletas('${secId}','${itemId}')`,true); }
-  else if(actual===3){ quien='Cortador'; que='Cargar rollos y encimar'; if(puedeCorte) acciones=btnP('+ Rollos',`openRollosModal('${secId}','${itemId}')`,true)+btnP('🧷 Encimado terminado',`setEncimadoTerminado('${secId}','${itemId}',true)`); }
-  else { quien='Cortador'; que='Marcar cortado'; if(puedeCorte) acciones=btnP('✂️ Marcar cortado',`marcarCorteRealizado('${secId}','${itemId}')`); }
+  else if(actual===3){ const st=estadoRollosGrupo(item); quien='Cortador'; que=st.completos?'Encimar':'Cargar rollos — '+st.motivo;
+    if(puedeCorte) acciones=btnP(st.count?'✏️ Rollos':'+ Rollos',`openRollosModal('${secId}','${itemId}')`,!st.completos?false:true)
+      +(st.completos?btnP('🧷 Encimado terminado',`setEncimadoTerminado('${secId}','${itemId}',true)`)
+        :(st.count&&!st.faltanKg.length&&st.faltantes.length?btnP('🔔 Pedir autorización (faltan capas)',`pedirAutorizacionCapas('${secId}','${itemId}')`,true):'')); }
+  else { const st=estadoRollosGrupo(item);
+    if(!st.completos){ quien='Cortador'; que='Cargar rollos — '+st.motivo; if(puedeCorte) acciones=btnP(st.count?'✏️ Rollos':'+ Rollos',`openRollosModal('${secId}','${itemId}')`); }
+    else { quien='Cortador'; que='Marcar cortado'; if(puedeCorte) acciones=btnP('✂️ Marcar cortado',`marcarCorteRealizado('${secId}','${itemId}')`); } }
   const chip=(t,st)=>`<span style="font-size:11px;padding:2px 9px;border-radius:40px;${st||'border:1px solid var(--border);color:var(--text2)'}">${t}</span>`;
   const datos=[item.marca,item.tela||item.tela_nombre,item.proveedor||item.tela_proveedor,item.categoria,item.temporada].filter(x=>x&&String(x).trim()).map(e).join(' · ');
   const barra=pasos.map((p,i)=>{ const hecho=p.ok, act=i===actual;

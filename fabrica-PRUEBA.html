@@ -19326,6 +19326,7 @@ function logiRenderTransferencias(){
 // Imprimir divisiones pendientes (8/12/2026, pedido de Emir, mockup aprobado por Ariel): una sola hoja
 // A4 con todo lo que falta hacer en Ninox y/o separar físicamente. Solo divisiones ya confirmadas por
 // Ariel (nunca sugerencias sin aceptar). El papel no marca nada: después se marca en la app.
+// Con la foto del artículo (it.foto) a la izquierda de cada bloque (pedido de Ariel, 8/12).
 function logiDivPendientesImprimir(){
   const vistos={}, lista=[];
   Object.entries(logiItemsData||{}).forEach(([id,it])=>{
@@ -19366,9 +19367,10 @@ function logiImprimirDivisiones(){
     const cks=[faltaNinox?'☐ Hecha en Ninox':`<span class="g">☑ Hecha en Ninox ${it.transferencia_ninox_fecha?fc(it.transferencia_ninox_fecha):''}</span>`,'☐ Separado'];
     logiPrepDestinos(it).forEach(([k])=>{ if(faltaNinox||!it['recibido_'+k]) cks.push(`☐ Recibido ${k==='avellaneda'?'Avellaneda':'Depósito'}`); });
     if(faltaNinox&&dep>0&&!cks.some(x=>x.includes('Depósito'))) cks.push('☐ Recibido Depósito');
-    return `<div class="art"><div class="top"><div class="nom">${e(it.code||'')} ${e(it.name||'')}${it.numero_corte?` · C${e(it.numero_corte)}`:''}</div>${estado}</div>
+    const fotoArt=it.foto?`<img class="ft" src="${e(it.foto)}">`:'<div class="ft sin">sin foto</div>';
+    return `<div class="art">${fotoArt}<div class="cuerpo"><div class="top"><div class="nom">${e(it.code||'')} ${e(it.name||'')}${it.numero_corte?` · C${e(it.numero_corte)}`:''}</div>${estado}</div>
       <div class="sub2">${sinDiv?'Sin división cargada':`Avellaneda <b>${av}</b>${it.division_confirmada&&t.det&&t.detAv?` (${t.okAv} OK + ${t.detAv} det)`:''} · Depósito <b>${dep}</b>`}</div>
-      ${grilla}<div class="cks">${cks.map(x=>`<span>${x}</span>`).join('')}<span class="firma">Firma ________</span></div></div>`;
+      ${grilla}<div class="cks">${cks.map(x=>`<span>${x}</span>`).join('')}<span class="firma">Firma ________</span></div></div></div>`;
   }).join('');
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Divisiones pendientes ${dd(hoy.getDate())}-${dd(hoy.getMonth()+1)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
@@ -19376,7 +19378,8 @@ function logiImprimirDivisiones(){
   .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #3F2A2F;padding-bottom:8px}
   .logo{font-family:Didot,'Bodoni 72','Playfair Display',serif;font-size:22px;letter-spacing:3px}.tit{font-family:Poppins,sans-serif;font-weight:600;font-size:14px;letter-spacing:1px}
   .der{text-align:right;color:#555}.intro{margin:10px 0 4px;color:#555}
-  .art{border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin-top:10px;break-inside:avoid}
+  .art{border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin-top:10px;break-inside:avoid;display:flex;gap:12px;align-items:flex-start}
+  .ft{width:70px;height:92px;object-fit:cover;border-radius:6px;flex:none;background:#f0ede9}.ft.sin{display:flex;align-items:center;justify-content:center;color:#aaa;font-size:10px}.cuerpo{flex:1;min-width:0}
   .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.nom{font-weight:600;font-size:13px}
   .pill{border-radius:40px;padding:1px 9px;font-size:11px;white-space:nowrap}.pill.r{background:#9B5C6B;color:#fff}.pill.a{border:1px solid #416096;color:#416096}
   .sub2{color:#555;margin:2px 0 6px}.sub2 b{color:#111}

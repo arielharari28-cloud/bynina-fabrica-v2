@@ -19310,10 +19310,10 @@ function logiRenderTransferencias(){
   if(!['emir','ariel'].includes(yo)){ el.innerHTML=''; return; }
   const lista=Object.entries(logiItemsData||{}).filter(([,it])=>it&&it.estado==='pendiente_dividir'&&it.division_confirmada&&!it.dividido)
     .sort((a,b)=>(a[1].division_confirmada_fecha||0)-(b[1].division_confirmada_fecha||0));
-  const prepHtml=logiPrepararTransfHtml();
-  if(!lista.length){ el.innerHTML=prepHtml; return; }
+  const prepHtml=logiPrepararTransfHtml(), impBtn=logiImprimirDivBtn();
+  if(!lista.length){ el.innerHTML=impBtn+prepHtml; return; }
   const e=utEsc, hoy=new Date(); hoy.setHours(0,0,0,0);
-  el.innerHTML=`<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff">
+  el.innerHTML=impBtn+`<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff">
     <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔁 Transferencias a hacer en Ninox (${lista.length}) <span style="font-weight:400;color:var(--text2)">· Depósito → Avellaneda</span></div>
     ${lista.map(([id,it])=>{ const t=logiDivTotales(it), dias=Math.floor((hoy-new Date(it.division_confirmada_fecha||Date.now()).setHours(0,0,0,0))/864e5)*-1;
       const d=Math.max(0,Math.round((Date.now()-(it.division_confirmada_fecha||Date.now()))/864e5));
@@ -19322,6 +19322,81 @@ function logiRenderTransferencias(){
           <div style="font-size:12px;color:var(--text2);margin:2px 0">Avellaneda: <b style="color:#111">${t.av}</b></div>
           <div style="font-size:12px;line-height:1.6">${logiDivDetalleTexto(it).map(e).join('<br>')}</div></div>
         <button class="btn-sm" style="background:#416096;color:#fff;border-color:#416096" onclick="logiTransferenciaHecha('${id}')">✓ Hecha en Ninox</button></div>`; }).join('')}</div>`+prepHtml;
+}
+// Imprimir divisiones pendientes (8/12/2026, pedido de Emir, mockup aprobado por Ariel): una sola hoja
+// A4 con todo lo que falta hacer en Ninox y/o separar físicamente. Solo divisiones ya confirmadas por
+// Ariel (nunca sugerencias sin aceptar). El papel no marca nada: después se marca en la app.
+function logiDivPendientesImprimir(){
+  const vistos={}, lista=[];
+  Object.entries(logiItemsData||{}).forEach(([id,it])=>{
+    if(!it) return;
+    const faltaNinox=it.estado==='pendiente_dividir'&&it.division_confirmada&&!it.dividido;
+    const faltaSep=!!it.preparar_transf&&logiPrepDestinos(it).some(([k])=>!it['recibido_'+k]);
+    if((faltaNinox||faltaSep)&&!vistos[id]){ vistos[id]=1; lista.push({id,it,faltaNinox}); }
+  });
+  return lista.sort((a,b)=>((a.it.division_confirmada_fecha||a.it.transferencia_ninox_fecha||0)-(b.it.division_confirmada_fecha||b.it.transferencia_ninox_fecha||0)));
+}
+function logiImprimirDivBtn(){
+  if(!['emir','ariel'].includes(quienSoy())) return '';
+  const n=logiDivPendientesImprimir().length; if(!n) return '';
+  return `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn-sm" style="background:#416096;color:#fff;border-color:#416096;border-radius:40px;padding:7px 18px" onclick="logiImprimirDivisiones()">🖨 Imprimir todo (${n})</button></div>`;
+}
+function logiImprimirDivisiones(){
+  const lista=logiDivPendientesImprimir();
+  if(!lista.length){ showToast('No hay divisiones pendientes'); return; }
+  const e=utEsc, hoy=new Date(), dd=n=>String(n).padStart(2,'0');
+  const fc=ts=>{ const d=new Date(ts); return `${dd(d.getDate())}/${dd(d.getMonth()+1)}`; };
+  const hace=ts=>{ const d=Math.max(0,Math.round((Date.now()-(ts||Date.now()))/864e5)); return d===0?'hoy':d===1?'ayer':'hace '+d+' días'; };
+  let totLocal=0;
+  const bloques=lista.map(({it,faltaNinox})=>{
+    const sinDiv=it.division_avellaneda==null&&it.division_deposito==null&&!it.division_confirmada;
+    const cel=logiDivCeldas(it), d=logiDivD(it), t=logiDivTotales(it);
+    const av=sinDiv?0:(it.division_confirmada?t.av:(it.division_avellaneda||0)), dep=sinDiv?0:(it.division_confirmada?t.dep:(it.division_deposito||0));
+    totLocal+=av;
+    const estado=faltaNinox?`<span class="pill r">${hace(it.division_confirmada_fecha)} · falta Ninox</span>`:`<span class="pill a">Ninox hecha ${it.transferencia_ninox_fecha?fc(it.transferencia_ninox_fecha):''} · falta separar</span>`;
+    let grilla='';
+    if(!sinDiv&&cel.colores.length){
+      const tot={}; let gAv=0,gM=0;
+      grilla=`<table><tr class="h"><td class="c">Color</td>${cel.talles.map(x=>`<td>${e(x)}</td>`).join('')}<td>Total</td></tr>${cel.colores.map(c=>{ let fa=0,fm=0;
+        const tds=cel.talles.map(x=>{ const k=logiDivKey(c,x), m=cel.m[k]||0; if(!m) return '<td class="v">—</td>'; const a=logiDivAvCelda(cel,d,k); fa+=a; fm+=m; tot[x]=tot[x]||{a:0,m:0}; tot[x].a+=a; tot[x].m+=m; return `<td><b>${a}</b> <span class="g">/ ${m-a}</span></td>`; }).join('');
+        gAv+=fa; gM+=fm; return `<tr><td class="c">${e(c)}</td>${tds}<td><b>${fa}</b> <span class="g">/ ${fm-fa}</span></td></tr>`; }).join('')}
+        ${cel.colores.length>1?`<tr class="t"><td class="c">Total</td>${cel.talles.map(x=>tot[x]?`<td><b>${tot[x].a}</b> <span class="g">/ ${tot[x].m-tot[x].a}</span></td>`:'<td class="v">—</td>').join('')}<td><b>${gAv}</b> <span class="g">/ ${gM-gAv}</span></td></tr>`:''}</table>
+        <div class="nota">Negrita = va al local · gris = queda en depósito</div>`;
+    } else grilla='<div class="nota">Sin división por talle y color cargada (corte viejo): separar según lo que figura en Ninox.</div>';
+    const cks=[faltaNinox?'☐ Hecha en Ninox':`<span class="g">☑ Hecha en Ninox ${it.transferencia_ninox_fecha?fc(it.transferencia_ninox_fecha):''}</span>`,'☐ Separado'];
+    logiPrepDestinos(it).forEach(([k])=>{ if(faltaNinox||!it['recibido_'+k]) cks.push(`☐ Recibido ${k==='avellaneda'?'Avellaneda':'Depósito'}`); });
+    if(faltaNinox&&dep>0&&!cks.some(x=>x.includes('Depósito'))) cks.push('☐ Recibido Depósito');
+    return `<div class="art"><div class="top"><div class="nom">${e(it.code||'')} ${e(it.name||'')}${it.numero_corte?` · C${e(it.numero_corte)}`:''}</div>${estado}</div>
+      <div class="sub2">${sinDiv?'Sin división cargada':`Avellaneda <b>${av}</b>${it.division_confirmada&&t.det&&t.detAv?` (${t.okAv} OK + ${t.detAv} det)`:''} · Depósito <b>${dep}</b>`}</div>
+      ${grilla}<div class="cks">${cks.map(x=>`<span>${x}</span>`).join('')}<span class="firma">Firma ________</span></div></div>`;
+  }).join('');
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Divisiones pendientes ${dd(hoy.getDate())}-${dd(hoy.getMonth()+1)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <style>@page{size:A4;margin:12mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,sans-serif;color:#111;font-size:12px}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #3F2A2F;padding-bottom:8px}
+  .logo{font-family:Didot,'Bodoni 72','Playfair Display',serif;font-size:22px;letter-spacing:3px}.tit{font-family:Poppins,sans-serif;font-weight:600;font-size:14px;letter-spacing:1px}
+  .der{text-align:right;color:#555}.intro{margin:10px 0 4px;color:#555}
+  .art{border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin-top:10px;break-inside:avoid}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.nom{font-weight:600;font-size:13px}
+  .pill{border-radius:40px;padding:1px 9px;font-size:11px;white-space:nowrap}.pill.r{background:#9B5C6B;color:#fff}.pill.a{border:1px solid #416096;color:#416096}
+  .sub2{color:#555;margin:2px 0 6px}.sub2 b{color:#111}
+  table{width:100%;border-collapse:collapse;text-align:center}td{padding:3px 4px;border-top:1px solid #e5e5e5}tr.h td{background:#f3f3f3;border-top:none}tr.t td{border-top:1.5px solid #999}
+  td.c{text-align:left;padding-left:6px}.g{color:#888}.v{color:#ccc}.nota{color:#888;font-size:11px;margin-top:3px}
+  .cks{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}.firma{margin-left:auto}
+  .pie{margin-top:14px;padding-top:8px;border-top:1px solid #ddd;color:#555;font-size:11px}
+  .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:8px}.bar button{font:inherit;padding:7px 18px;border-radius:40px;border:1px solid #416096;background:#416096;color:#fff;cursor:pointer}
+  @media print{.bar{display:none}}</style></head><body>
+  <div class="bar"><button onclick="window.print()">Imprimir / guardar PDF</button></div>
+  <div class="head"><div><div class="logo">NINA</div><div class="tit">DIVISIONES PENDIENTES</div></div>
+  <div class="der">${hoy.toLocaleDateString('es-AR',{weekday:'long'})} ${fc(hoy)}/${hoy.getFullYear()} · ${dd(hoy.getHours())}:${dd(hoy.getMinutes())}<br>${lista.length} artículo${lista.length!==1?'s':''} · ${totLocal} u. al local</div></div>
+  <div class="intro">Depósito → Avellaneda. Solo divisiones ya confirmadas por Ariel. Orden: la más vieja primero.</div>
+  ${bloques}
+  <div class="pie">Después de hacerlo, marcalo en la app (Logística). El papel no actualiza nada solo.</div>
+  </body></html>`;
+  const w=window.open('','_blank');
+  if(!w){ showToast('El navegador bloqueó la ventana — permití ventanas emergentes'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  try{ logActivity('Imprimió divisiones pendientes',`${lista.length} artículos`); }catch(err){}
 }
 // Preparar transferencia (nov 2026, pedido de Emir): una vez hecha en Ninox, Emir separa la
 // mercadería físicamente y marca él lo recibido en Avellaneda y en Depósito (deja de ser tarea

@@ -15667,8 +15667,8 @@ function renderTableroAriel(cont){
     ${bloque('Esperan tu confirmación',sinConf.length,sinConf.length?sinConf.map(f=>fila(foto(f.item),`${f.item.code?e(f.item.code)+' · ':''}${e(f.item.name||'')}${f.item.numero_corte?' · Corte '+e(tdNumCorte(f.item.numero_corte)):''}`,
       e(f.secTitle||''),f.dias?pill(hace(f.dias),'w'):'',`cerrarMisPendientesYIr('${f.secId}','${f.itemId}',false)`)).join(''):vacio('Nada esperando confirmación.'),false,true)}
     ${bloque('Para dividir',dividir.length,dividir.length?dividir.map(it=>{ const d=it.fecha_control_cerrado?diasHabilesEntre(it.fecha_control_cerrado):0;
-      return fila(foto(it),`${e(it.code||'')}${it.name?' · '+e(it.name):''}${it.numero_corte?' · Corte '+e(tdNumCorte(it.numero_corte)):''}`,`${tdPrendas(it.grilla).toLocaleString('es-AR')} prendas${it.taller?' · '+e(it.taller):''}`,
-        `${d?pill(hace(d),d>=2?'r':'w'):''}<button class="btn-sm">Dividir</button>`,`tdIrLogi('${it.id}')`); }).join(''):vacio('Nada para dividir.'))}
+      return fila(foto(it),`${e(it.code||'')}${it.name?' · '+e(it.name):''}${it.numero_corte?' · Corte '+e(tdNumCorte(it.numero_corte)):''}`,`${tdPrendas(it.grilla).toLocaleString('es-AR')} prendas${it.taller?' · '+e(it.taller):''}<br><span style="font-size:12px">${logiDivResumenHtml(logiItemsData[it.id]||it)}</span>`,
+        `${d?pill(hace(d),d>=2?'r':'w'):''}${(()=>{ const r=logiDivResumen(logiItemsData[it.id]||it); return r&&!r.manual&&!r.revisar?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="event.stopPropagation();logiDivAceptar('${it.id}')">Aceptar</button>`:''; })()}<button class="btn-sm">Dividir</button>`,`logiDivAbrirGrande('${it.id}')`); }).join(''):vacio('Nada para dividir.'))}
     ${bloque('Divididos · falta costeo o precio de venta',faltan.length,faltan.length?faltan.map(x=>fila(foto(x.it),`${e(x.it.code)}${x.it.name?' · '+e(x.it.name):''} · Corte ${e(tdNumCorte(x.it.numero_corte))}`,
       `${x.costoU?'costo '+costeoPesos(x.costoU)+' /u · ':''}falta ${e(x.falta.join(', '))}`,'<button class="btn-sm">Costeo</button>',x.ck?`cerrarMisPendientesYIr('costeo','${x.ck}',false)`:'')).join(''):vacio('Todo con costo y precio.'))}
     <details class="pq-det" ${tdPlegados.has('Avisar_vendedores')?'':'open'} ontoggle="tdDetToggle(this,'Avisar_vendedores',false)"><summary class="pq-lab">Avisar a los vendedores · nuevos ingresos <span class="pq-n">${listos.length}</span></summary>
@@ -19001,10 +19001,18 @@ function logiLiberarAvance(itemId,it){
 }
 
 // ---- División por talle y color + transferencia en Ninox (nov 2026) ----
+// Dic 2026: la división viene con una sugerencia ya cargada (Ariel la aprobó el 8/12):
+//  - Artículo nuevo (sin venta en local ni web en 30 días): 30% al local / 70% web, por casillero.
+//  - Reingreso: en cada color/talle va al local el % que vendió el local en los últimos 30 días
+//    (local / (local + web)), menos lo que el local todavía tiene. Lo que el local vendió nunca queda en 0.
+//    Talle que el local no vendió: no va OK. Color que no vendió en ningún canal (color nuevo): 30%.
+//  - El detalle va al local (90% de los casos) y cuenta DENTRO del total del local. "Detalle a web" lo manda a depósito.
+//  - En division_detalle se guarda el TOTAL que va al local por casillero (detalle incluido si va al local).
+//  - Mientras Ariel no toca nada (sin division_manual) se usa la sugerencia; al confirmar se guarda la que se usó.
+const DIV_PCT_NUEVO=0.30, DIV_DIAS=30;
 function logiDivKey(color,talle){ return (webColorSlug(color)||'sin_color')+'|'+String(talle||'u').trim().replace(/[.#$\[\]\/\s]/g,'_'); }
 function logiDivCeldas(it){
   // Por color y talle: total, OK y detalle (si ya se controló); si no, lo contado va como OK.
-  // El detalle va siempre a Avellaneda; Ariel elige cuántas OK suma.
   const m={}, ok={}, det={}, colores=[], talles=[];
   Object.values(it.grilla||{}).forEach(f=>{
     if(!f) return;
@@ -19018,30 +19026,118 @@ function logiDivCeldas(it){
   });
   const conStock=colores.filter(c=>talles.some(t=>(m[logiDivKey(c,t)]||0)>0));
   const tallesCon=talles.filter(t=>colores.some(c=>(m[logiDivKey(c,t)]||0)>0));
-  return {m,ok,det,colores:conStock,talles:tallesOrd(tallesCon)};
+  return {m,ok,det,colores:conStock,talles:tallesOrd(tallesCon),dl:!it.division_det_web};
 }
-// Lo que va a Avellaneda en una celda = todo el detalle + las OK elegidas (guardado como total en division_detalle).
-function logiDivOkElegidas(cel,d,k){ const v=parseInt(d[k]); if(isNaN(v)) return 0; return Math.max(0,Math.min(cel.ok[k]||0,v-(cel.det[k]||0))); }
-function logiDivAvCelda(cel,d,k){ return (cel.det[k]||0)+logiDivOkElegidas(cel,d,k); }
+// Detalle que va al local en una celda (0 si se marcó "Detalle a web").
+function logiDivDetLocal(cel,k){ return cel.dl?(cel.det[k]||0):0; }
+function logiDivOkElegidas(cel,d,k){ const v=parseInt(d[k]); if(isNaN(v)) return 0; return Math.max(0,Math.min(cel.ok[k]||0,v-logiDivDetLocal(cel,k))); }
+function logiDivAvCelda(cel,d,k){ return logiDivDetLocal(cel,k)+logiDivOkElegidas(cel,d,k); }
+
+// ---- Ventas para la sugerencia: se leen de lo que sube el Dashboard (misma base) ----
+let divVentas=null, divVentasCargando=false;
+function divCargarVentas(){
+  if(divVentas&&Date.now()-divVentas.ts>30*60e3) divVentas=null; // se refresca cada 30 min
+  if(divVentas||divVentasCargando) return;
+  divVentasCargando=true;
+  Promise.all(['dashboard/productos','dashboard_local_cargas','dashboard_local_map','dashboard_stock/actual','dashboard_colores_alias'].map(p=>db.ref(p).once('value').then(s=>s.val()).catch(()=>null)))
+    .then(([prods,cargas,map,stock,alias])=>{
+      divVentas={prods:Array.isArray(prods)?prods:Object.values(prods||{}),cargas:cargas||{},map:map||{},stock:stock||{},alias:alias||{},ts:Date.now(),cache:{}};
+      divVentas.local=divArmarVentaLocal(divVentas.cargas);
+    })
+    .finally(()=>{ divVentasCargando=false; try{logiDivRefrescarGrande();}catch(e){} try{logiRenderBoard();}catch(e){} try{rdRefrescar();}catch(e){} });
+}
+function divN(s){ return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+function divCod(c){ return String(c==null?'':c).toUpperCase().trim().replace(/-/g,'').replace(/^0+(?=.)/,''); }
+function divColN(c){ // color de fábrica → como figura en Ninox / Tienda Nube (equivalencias del Dashboard)
+  const a=divVentas&&divVentas.alias[(divN(c)||'_').replace(/[.#$\/\[\]]/g,'_')];
+  return a&&a.ninox?divN(a.ninox):divN(c);
+}
+function divTalN(t){ const n=divN(t); return (n==='u'||n==='unico'||n==='')?'unico':n; }
+// Venta del local de los últimos 30 días por código → Map("color|talle" → unidades), llevada a 30 días.
+function divArmarVentaLocal(cargas){
+  const cs=Object.values(cargas||{}).filter(c=>c&&c.desde&&c.hasta&&(c.items||[]).some(i=>i&&i.v&&i.v.length)).sort((a,b)=>a.hasta<b.hasta?1:-1);
+  const m=new Map(); if(!cs.length) return {m,desde:null,hasta:null};
+  const dRango=(d,h)=>Math.max(1,Math.round((new Date(h)-new Date(d))/864e5)+1);
+  const fin=cs[0].hasta, ini=new Date(new Date(fin)-(DIV_DIAS-1)*864e5).toISOString().slice(0,10), us=[];
+  cs.forEach(c=>{ if(c.hasta>=ini&&!us.some(u=>!(c.hasta<u.desde||c.desde>u.hasta))) us.push(c); });
+  const dias=us.reduce((x,c)=>x+dRango(c.desde,c.hasta),0)||DIV_DIAS, f=DIV_DIAS/dias;
+  us.forEach(c=>(c.items||[]).forEach(it=>{ if(!it) return; const k=divCod(it.k), e=m.get(k)||new Map();
+    (it.v||[]).forEach(([cv,u])=>{ const [co,ta]=String(cv).split('|'), kk=divN(co)+'|'+divTalN(ta); e.set(kk,(e.get(kk)||0)+(u||0)*f); }); m.set(k,e); }));
+  return {m,desde:us.map(c=>c.desde).sort()[0],hasta:fin};
+}
+function divProductoWeb(code){
+  const c=divCod(code), prods=divVentas.prods.filter(p=>p&&p.id!=null);
+  const mp=divVentas.map[String(code).replace(/[.#$\/\[\]]/g,'_')];
+  if(mp==='x') return null;
+  if(mp){ const p=prods.find(p=>String(p.id)===String(mp)); if(p) return p; }
+  return prods.find(p=>(p.variantes||[]).some(v=>v&&v.sku&&divCod(String(v.sku).split('|')[0])===c))||null;
+}
+function divDatosArticulo(code){
+  const c=divCod(code); if(divVentas.cache[c]) return divVentas.cache[c];
+  const L=divVentas.local.m.get(c)||new Map(), W=new Map(), S=new Map();
+  const p=divProductoWeb(code);
+  ((((p&&p.ventasPorPeriodo)||{})['30dias']||{}).variantesVendidas||[]).forEach(v=>{ const kk=divN(v.color||'Único')+'|'+divTalN(v.talle||'Único'); W.set(kk,(W.get(kk)||0)+(v.unidades||0)); });
+  const st=(divVentas.stock.items||[]).find(i=>i&&divCod(i.k)===c);
+  ((st&&st.v)||[]).forEach(([co,ta,n,a])=>{ const kk=divN(co)+'|'+divTalN(ta); S.set(kk,(S.get(kk)||0)+(a||0)); });
+  let totL=0,totW=0; L.forEach(u=>totL+=u); W.forEach(u=>totW+=u);
+  return divVentas.cache[c]={L,W,S,totL:Math.round(totL),totW:Math.round(totW)};
+}
+// Sugerencia por casillero: {d:{k:total al local}, motivo:{k:texto}, reingreso, totL, totW, pctLocal}
+function logiDivSugerencia(it){
+  if(!divVentas){ divCargarVentas(); return null; }
+  const cel=logiDivCeldas(it), datos=divDatosArticulo(it.code||'');
+  const reingreso=datos.totL+datos.totW>0, d={}, motivo={};
+  const colVenta=c=>{ const cn=divColN(c); let s=0; datos.L.forEach((u,kk)=>{ if(kk.split('|')[0]===cn) s+=u; }); datos.W.forEach((u,kk)=>{ if(kk.split('|')[0]===cn) s+=u; }); return s; };
+  cel.colores.forEach(c=>{ const cv=reingreso?colVenta(c):0; cel.talles.forEach(t=>{
+    const k=logiDivKey(c,t), T=cel.m[k]||0; if(!T) return;
+    const ok=cel.ok[k]||0, detL=logiDivDetLocal(cel,k), lim=x=>Math.max(detL,Math.min(detL+ok,x));
+    if(!reingreso||!cv){ d[k]=lim(Math.round(T*DIV_PCT_NUEVO)); motivo[k]=reingreso?'color nuevo · 30%':'nuevo · 30%'; return; }
+    const kk=divColN(c)+'|'+divTalN(t), l=datos.L.get(kk)||0, w=datos.W.get(kk)||0, st=datos.S.get(kk)||0;
+    if(l<0.5){ d[k]=detL; motivo[k]=detL?'no vendió · va el det':'no vendió · no va'; return; }
+    const sh=l/(l+w); d[k]=lim(Math.max(1,Math.round(T*sh)-st)); motivo[k]=`vendió ${Math.round(sh*100)}% · tiene ${st}`;
+  }); });
+  const pctLocal=reingreso?Math.round(datos.totL/(datos.totL+datos.totW)*100):null;
+  return {d,motivo,reingreso,totL:datos.totL,totW:datos.totW,pctLocal};
+}
+function logiDivEsManual(it){ return !!it.division_manual||!!it.division_confirmada||it.estado!=='pendiente_dividir'||(!!it.division_detalle&&Object.keys(it.division_detalle).length>0); }
+// Lo que se usa: lo que cargó Ariel, o la sugerencia si todavía no tocó nada.
+function logiDivD(it){ if(logiDivEsManual(it)) return it.division_detalle||{}; const s=logiDivSugerencia(it); return s?s.d:{}; }
 function logiDivTotales(it){
-  const cel=logiDivCeldas(it), d=it.division_detalle||{};
-  let pool=0, av=0, okT=0, detT=0, okAv=0;
-  Object.keys(cel.m).forEach(k=>{ pool+=cel.m[k]; okT+=cel.ok[k]||0; detT+=cel.det[k]||0; okAv+=logiDivOkElegidas(cel,d,k); av+=logiDivAvCelda(cel,d,k); });
-  return {pool,av,dep:pool-av,ok:okT,det:detT,okAv};
+  const cel=logiDivCeldas(it), d=logiDivD(it);
+  let pool=0, av=0, okT=0, detT=0, okAv=0, detAv=0;
+  Object.keys(cel.m).forEach(k=>{ pool+=cel.m[k]; okT+=cel.ok[k]||0; detT+=cel.det[k]||0; okAv+=logiDivOkElegidas(cel,d,k); detAv+=logiDivDetLocal(cel,k); av+=logiDivAvCelda(cel,d,k); });
+  return {pool,av,dep:pool-av,ok:okT,det:detT,okAv,detAv};
 }
 function logiDivGuardarTotales(itemId){
   const t=logiDivTotales(logiItemsData[itemId]||{});
   db.ref(`fabrica_v5/logistica/items/${itemId}`).update({division_avellaneda:t.av,division_deposito:t.dep});
 }
-// valor = cuántas OK van a Avellaneda en esa celda ('max' = todas)
-function logiDivValorCelda(cel,k,valor){ const okMax=cel.ok[k]||0; const o=valor==='max'?okMax:Math.min(okMax,Math.max(0,parseInt(valor)||0)); return (cel.det[k]||0)+o; }
+// Primer cambio a mano: se guarda toda la sugerencia junto con el cambio, así no se pierden los demás casilleros.
+function logiDivBaseUpdate(itemId,it,cel){
+  const up={}, b=`fabrica_v5/logistica/items/${itemId}`;
+  if(!logiDivEsManual(it)){ const d=logiDivD(it); Object.keys(cel.m).forEach(k=>{ up[`${b}/division_detalle/${k}`]=parseInt(d[k])||0; }); }
+  up[`${b}/division_manual`]=true;
+  return up;
+}
+// valor = cuántas OK van a Avellaneda en esa celda ('max' = todas) — lo usan los atajos
+function logiDivValorCelda(cel,k,valor){ const okMax=cel.ok[k]||0; const o=valor==='max'?okMax:Math.min(okMax,Math.max(0,parseInt(valor)||0)); return logiDivDetLocal(cel,k)+o; }
 function logiDivAplicar(itemId,claves,valor){
   const it=logiItemsData[itemId]; if(!it) return;
-  const cel=logiDivCeldas(it), up={};
-  claves.forEach(k=>{ if(!cel.m[k]) return; up[`fabrica_v5/logistica/items/${itemId}/division_detalle/${k}`]=logiDivValorCelda(cel,k,valor)||null; });
+  const cel=logiDivCeldas(it), up=logiDivBaseUpdate(itemId,it,cel);
+  claves.forEach(k=>{ if(!cel.m[k]) return; up[`fabrica_v5/logistica/items/${itemId}/division_detalle/${k}`]=logiDivValorCelda(cel,k,valor); });
   db.ref().update(up).then(()=>logiDivGuardarTotales(itemId));
 }
 function logiDivSetCelda(itemId,key,valor){ logiDivAplicar(itemId,[key],valor); }
+// En la grilla grande se carga el TOTAL que va al local (detalle incluido).
+function logiDivSetTotalCelda(itemId,k,valor){
+  const it=logiItemsData[itemId]; if(!it) return;
+  const cel=logiDivCeldas(it), detL=logiDivDetLocal(cel,k), okMax=cel.ok[k]||0, v=Math.max(0,parseInt(valor)||0);
+  if(v<detL) showToast(`El detalle (${detL}) va al local. Para mandarlo a la web marcá "Detalle a web".`);
+  if(v>detL+okMax) showToast(`En ese casillero hay ${detL+okMax} para el local como máximo.`);
+  const up=logiDivBaseUpdate(itemId,it,cel);
+  up[`fabrica_v5/logistica/items/${itemId}/division_detalle/${k}`]=detL+Math.min(okMax,Math.max(0,v-detL));
+  db.ref().update(up).then(()=>logiDivGuardarTotales(itemId));
+}
 function logiDivAplicarColor(itemId,color,valor){
   const it=logiItemsData[itemId]; if(!it) return;
   const {talles}=logiDivCeldas(it); logiDivAplicar(itemId,talles.map(t=>logiDivKey(color,t)),valor);
@@ -19056,43 +19152,65 @@ function logiDivAplicarTodo(itemId,valor){
 }
 function logiDivCopiarPrimera(itemId){
   const it=logiItemsData[itemId]; if(!it) return;
-  const cel=logiDivCeldas(it), d=it.division_detalle||{}, up={};
+  const cel=logiDivCeldas(it), d=logiDivD(it), up=logiDivBaseUpdate(itemId,it,cel);
   if(!cel.colores.length) return;
-  cel.talles.forEach(t=>{ const base=logiDivOkElegidas(cel,d,logiDivKey(cel.colores[0],t)); cel.colores.slice(1).forEach(c=>{ const k=logiDivKey(c,t); if(cel.m[k]) up[`fabrica_v5/logistica/items/${itemId}/division_detalle/${k}`]=logiDivValorCelda(cel,k,base)||null; }); });
+  cel.talles.forEach(t=>{ const base=logiDivOkElegidas(cel,d,logiDivKey(cel.colores[0],t)); cel.colores.slice(1).forEach(c=>{ const k=logiDivKey(c,t); if(cel.m[k]) up[`fabrica_v5/logistica/items/${itemId}/division_detalle/${k}`]=logiDivValorCelda(cel,k,base); }); });
   db.ref().update(up).then(()=>logiDivGuardarTotales(itemId));
 }
-function logiDivConfirmar(itemId){
+// Repartir 30/70 (pisa la sugerencia de un reingreso con el reparto de siempre).
+function logiDivRepartir30(itemId){
   const it=logiItemsData[itemId]; if(!it) return;
-  const t=logiDivTotales(it);
+  const cel=logiDivCeldas(it), b=`fabrica_v5/logistica/items/${itemId}`, up={[`${b}/division_manual`]:true};
+  Object.keys(cel.m).forEach(k=>{ const detL=logiDivDetLocal(cel,k); up[`${b}/division_detalle/${k}`]=Math.max(detL,Math.min(detL+(cel.ok[k]||0),Math.round(cel.m[k]*DIV_PCT_NUEVO))); });
+  db.ref().update(up).then(()=>logiDivGuardarTotales(itemId));
+}
+function logiDivVolverSugerencia(itemId){
+  db.ref(`fabrica_v5/logistica/items/${itemId}`).update({division_detalle:null,division_manual:null}).then(()=>logiDivGuardarTotales(itemId));
+}
+function logiDivToggleDetWeb(itemId,web){
+  // Cambia qué significa cada casillero (con o sin detalle): se vuelve a la sugerencia.
+  db.ref(`fabrica_v5/logistica/items/${itemId}`).update({division_det_web:web||null,division_detalle:null,division_manual:null}).then(()=>logiDivGuardarTotales(itemId));
+}
+function logiDivConfirmar(itemId,sinPreguntar){
+  const it=logiItemsData[itemId]; if(!it) return;
+  if(!logiDivEsManual(it)&&!divVentas){ showToast('Cargando las ventas para la sugerencia… probá de nuevo en unos segundos'); divCargarVentas(); return; }
+  const t=logiDivTotales(it), cel=logiDivCeldas(it), d=logiDivD(it), b=`fabrica_v5/logistica/items/${itemId}`;
+  // Se guarda la división que se usó (aunque sea la sugerencia), para que la transferencia no cambie después.
+  const fija={}; Object.keys(cel.m).forEach(k=>{ fija[k]=logiDivAvCelda(cel,d,k); });
   if(!t.av){
     if(!confirm(`Va todo a depósito (${t.pool} u.), no hace falta transferencia. ¿Pasar a Finalizado?`)) return;
-    db.ref(`fabrica_v5/logistica/items/${itemId}`).update({division_avellaneda:0,division_deposito:t.pool,division_confirmada:true,division_confirmada_fecha:Date.now()});
+    db.ref(b).update({division_detalle:fija,division_manual:true,division_avellaneda:0,division_deposito:t.pool,division_confirmada:true,division_confirmada_fecha:Date.now()});
     logiCerrarDividido(itemId,'sin transferencia');
     return;
   }
-  if(!confirm(`Avellaneda ${t.av} u. · Depósito ${t.dep} u. ¿Confirmás? Emir va a ver la transferencia para hacerla en Ninox.`)) return;
-  db.ref(`fabrica_v5/logistica/items/${itemId}`).update({division_avellaneda:t.av,division_deposito:t.dep,division_confirmada:true,division_confirmada_fecha:Date.now(),division_confirmada_por:currentUser});
+  if(!sinPreguntar&&!confirm(`Avellaneda ${t.av} u. (${t.okAv} OK + ${t.detAv} detalle) · Depósito ${t.dep} u. ¿Confirmás? Emir va a ver la transferencia para hacerla en Ninox.`)) return;
+  db.ref(b).update({division_detalle:fija,division_manual:true,division_avellaneda:t.av,division_deposito:t.dep,division_confirmada:true,division_confirmada_fecha:Date.now(),division_confirmada_por:currentUser});
   logActivity('Confirmó división por talle y color',`${it.code||itemId}: Avellaneda ${t.av} · Depósito ${t.dep}`);
   showToast('✅ División confirmada — queda para Emir');
+  if(logiDivGrandeId===itemId) logiDivCerrarGrande();
 }
-function logiDivReabrir(itemId){
-  db.ref(`fabrica_v5/logistica/items/${itemId}`).update({division_confirmada:null,division_confirmada_fecha:null,division_confirmada_por:null});
+// Aceptar desde la lista (Mi día / tarjeta): confirma la sugerencia tal cual.
+function logiDivAceptar(itemId){
+  const it=logiItemsData[itemId]; if(!it) return;
+  const r=logiDivResumen(it); if(!r) { showToast('Cargando las ventas para la sugerencia…'); return; }
+  if(!confirm(`${it.code||''}: local ${r.t.av} (${r.t.okAv} OK + ${r.t.detAv} det) · web ${r.t.dep}. ¿Confirmás la división?`)) return;
+  logiDivConfirmar(itemId,true);
 }
-function logiCerrarDividido(itemId,como){
-  const up={}, b=`fabrica_v5/logistica/items/${itemId}`;
-  up[b+'/dividido']=true; up[b+'/estado']='cerrado'; up[b+'/fecha_cerrado']=Date.now(); up[b+'/cerrado_por']=currentUser;
-  if(como==='ninox'){ up[b+'/transferencia_ninox']=true; up[b+'/transferencia_ninox_por']=currentUser; up[b+'/transferencia_ninox_fecha']=Date.now(); up[b+'/preparar_transf']=true; }
-  db.ref().update(up);
-  logActivity(como==='ninox'?'Hizo la transferencia en Ninox — pasa a Finalizado':'Marcó dividido — pasa a Finalizado',logiItemsData[itemId]?.code||itemId);
-  showToast('✅ Pasó a Finalizados');
+// Resumen para listas: totales, tipo (nuevo/reingreso), % local y si hay que revisarlo.
+function logiDivResumen(it){
+  const manual=logiDivEsManual(it), s=logiDivSugerencia(it);
+  if(!manual&&!s) return null;
+  const t=logiDivTotales(it), pct=t.pool?Math.round(t.av/t.pool*100):0;
+  const soloDet=t.detAv>0&&t.okAv===0&&t.ok>0;
+  return {t,pct,manual,s,soloDet,revisar:soloDet};
 }
-function logiTransferenciaHecha(itemId){
-  if(!['emir','ariel'].includes(quienSoy())){ showToast('La transferencia la marca Emir'); return; }
-  if(!confirm('¿Ya hiciste la transferencia en Ninox? El corte pasa a Finalizado y te queda arriba en "Preparar transferencia" para separarla y marcar lo recibido.')) return;
-  logiCerrarDividido(itemId,'ninox');
+function logiDivResumenHtml(it){
+  const r=logiDivResumen(it); if(!r) return 'Cargando sugerencia…';
+  const tipo=r.s?(r.s.reingreso?`reingreso · local vendió ${r.s.pctLocal}%`:'nuevo · 30/70'):'';
+  return `${r.manual?'Cargado':'Sugerido'}: local <b style="color:#416096">${r.t.av}</b> (${r.pct}%) = ${r.t.detAv} det + ${r.t.okAv} OK · web ${r.t.dep}${tipo?` · ${tipo}`:''}${r.soloDet?' · <b style="color:#9B5C6B">revisar: solo detalle</b>':''}`;
 }
 function logiDivDetalleTexto(it){
-  const cel=logiDivCeldas(it), d=it.division_detalle||{};
+  const cel=logiDivCeldas(it), d=logiDivD(it);
   return cel.colores.map(c=>{ const partes=cel.talles.map(t=>{ const n=logiDivAvCelda(cel,d,logiDivKey(c,t)); return n?`${t} ${n}`:''; }).filter(Boolean); return partes.length?`${c}: ${partes.join(' · ')}`:''; }).filter(Boolean);
 }
 let logiDivGrandeId=null;
@@ -19107,42 +19225,84 @@ function logiDivRefrescarGrande(){
   const ov=document.getElementById('logi-div-grande'); if(!ov||!logiDivGrandeId) return;
   const it=logiItemsData[logiDivGrandeId]; if(!it){ logiDivCerrarGrande(); return; }
   const foco=document.activeElement&&ov.contains(document.activeElement)?document.activeElement.getAttribute('onchange'):null;
-  ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:20px 22px;max-width:1200px;width:100%;font-family:Inter,sans-serif">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><div style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px">${utEsc(it.code||'')} ${utEsc(it.nombre||it.name||'')}</div><button class="btn-sm" style="border-radius:40px" onclick="logiDivCerrarGrande()">✕ Cerrar</button></div>
-    <div style="font-size:14px">${logiDivisionHtml(logiDivGrandeId,it)}</div></div>`;
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px;overflow:hidden;max-width:1280px;width:100%;font-family:Inter,sans-serif;color:#111">
+    <div style="background:#3F2A2F;color:#fff;font-size:11px;letter-spacing:.08em;padding:8px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-transform:uppercase"><span>Logística · dividir · ${utEsc(it.code||'')} ${utEsc(it.nombre||it.name||'')}${it.numero_corte?' · C'+utEsc(String(it.numero_corte)):''}</span><button style="background:none;border:1px solid #fff;color:#fff;border-radius:40px;padding:3px 12px;font-size:11px;cursor:pointer" onclick="logiDivCerrarGrande()">✕ Cerrar</button></div>
+    <div style="padding:16px 20px 18px">${logiDivGrillaGrandeHtml(logiDivGrandeId,it)}</div></div>`;
   if(foco){ const el=[...ov.querySelectorAll('input')].find(x=>x.getAttribute('onchange')===foco); if(el) el.focus(); }
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&logiDivGrandeId) logiDivCerrarGrande(); });
+// Grilla grande (mockup aprobado 8/12/2026): totales arriba contra el 30%, casilleros grandes con OK/detalle,
+// totales por color y por talle con %.
+function logiDivGrillaGrandeHtml(id,it){
+  const e=utEsc, cel=logiDivCeldas(it), {m,colores,talles}=cel;
+  if(it.division_confirmada||currentUser!=='ariel') return logiDivisionHtml(id,it);
+  if(!colores.length) return '<div style="font-size:14px">Sin grilla para dividir</div>';
+  const manual=logiDivEsManual(it), s=logiDivSugerencia(it);
+  if(!manual&&!s) return '<div style="font-size:14px;color:#666">Cargando las ventas del Dashboard para armar la sugerencia…</div>';
+  const d=logiDivD(it), t=logiDivTotales(it), pct=t.pool?Math.round(t.av/t.pool*100):0;
+  const regla=Math.round(t.pool*DIV_PCT_NUEVO), dif=t.av-regla;
+  const okT=n=>`<span style="background:#E6EEF4;color:#2E4A6B;border-radius:4px;padding:1px 6px;font-size:12px">${n} OK</span>`;
+  const deT=n=>`<span style="background:#F6E9EC;color:#6E3A47;border-radius:4px;padding:1px 6px;font-size:12px">${n} det</span>`;
+  const k3=(l,v,sub,st)=>`<div style="border-radius:10px;padding:10px 14px;${st||'background:#f6f6f6'}"><div style="font-size:12px;color:#666">${l}</div><div style="font-family:Poppins,sans-serif;font-weight:600;font-size:22px">${v}</div><div style="font-size:12px;color:#666;margin-top:2px">${sub}</div></div>`;
+  const tipo=s?(s.reingreso?`<span style="font-size:12px;padding:3px 10px;border-radius:40px;background:#F6E9EC;color:#6E3A47">Reingreso · últimos 30 días: local ${s.totL} · web ${s.totW} → local ${s.pctLocal}%</span>`:`<span style="font-size:12px;padding:3px 10px;border-radius:40px;background:#E8EEF4;color:#3d5a78;border:1px solid #8FADC5">Nuevo · 30% local / 70% web</span>`):'';
+  const mostrarRegla=(s&&s.reingreso)||dif!==0;
+  const reglaBox=mostrarRegla?k3('Contra la regla del 30%',`${dif>0?'+':''}${dif} prendas`,`el 30% serían ${regla}${s&&s.reingreso?` · el local vendió ${s.pctLocal}% en 30 días`:''}`,dif>0?'border:1.5px solid #9B5C6B;background:#fff;color:#9B5C6B':'border:1.5px solid #ccc;background:#fff'):'';
+  const wDet=t.pool?t.detAv/t.pool*100:0, wOk=t.pool?t.okAv/t.pool*100:0;
+  const sum=(a,b,dark)=>`<div style="background:${dark?'#416096':'#f6f6f6'};color:${dark?'#fff':'#111'};border-radius:10px;padding:8px;text-align:center;font-size:13px;min-width:90px"><b>${a}</b> de ${b}<br>${b?Math.round(a/b*100):0}%</div>`;
+  const filas=colores.map(c=>{
+    let rl=0, rt=0;
+    const celdas=talles.map(tl=>{ const k=logiDivKey(c,tl), T=m[k]||0;
+      if(!T) return `<td style="padding:4px"><div style="border-radius:10px;background:#f6f6f6;color:#bbb;text-align:center;padding:18px 0;min-width:96px">—</div></td>`;
+      const ok=cel.ok[k]||0, de=cel.det[k]||0, v=logiDivAvCelda(cel,d,k); rl+=v; rt+=T;
+      const mod=manual&&s&&parseInt(s.d[k])!==v;
+      const why=mod?`sugerido ${s.d[k]||0} · vos ${v}`:(s?(s.motivo[k]||''):'');
+      return `<td style="padding:4px;vertical-align:top"><div style="border:1px solid ${mod?'#9B5C6B':'#e3e3e3'};border-radius:10px;padding:8px 6px;text-align:center;min-width:96px;${mod?'background:#fdf6f8':''}">
+        <div style="font-size:13px;margin-bottom:5px">${T} = <span style="background:#E6EEF4;color:#2E4A6B;border-radius:4px;padding:1px 5px;font-size:12px">${ok}</span> <span style="background:#F6E9EC;color:#6E3A47;border-radius:4px;padding:1px 5px;font-size:12px">${de}</span></div>
+        <input type="number" min="0" max="${(cel.dl?de:0)+ok}" value="${v}" style="width:58px;height:38px;text-align:center;border:1.5px solid ${mod?'#9B5C6B':'#416096'};border-radius:8px;font-size:18px;font-weight:600;padding:0;color:#111;background:#fff" onchange="logiDivSetTotalCelda('${id}','${k}',this.value)">
+        <div style="font-size:12px;color:#777;line-height:1.35;margin-top:5px">${e(why)}</div></div></td>`;
+    }).join('');
+    return `<tr><th style="text-align:left;padding:4px 8px;font-size:14px;font-weight:500;white-space:nowrap">${e(c)}</th>${celdas}<td style="padding:4px">${sum(rl,rt)}</td></tr>`;
+  }).join('');
+  const colTot=talles.map(tl=>{ let a=0,b=0; colores.forEach(c=>{ const k=logiDivKey(c,tl); if(m[k]){ a+=logiDivAvCelda(cel,d,k); b+=m[k]; } }); return `<td style="padding:4px">${sum(a,b)}</td>`; }).join('');
+  return `<div onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">${tipo}<span style="font-size:12px;color:#666">${manual?'Cargado a mano · lo cambiado contra la sugerencia queda en rosa':'Sugerencia sin tocar · cambiá lo que no te cierre'}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      ${k3('Total de la entrega',t.pool,`${okT(t.ok)} ${deT(t.det)}`)}
+      ${k3('Va al local',`<span style="color:#416096">${t.av} · ${pct}%</span>`,`${okT(t.okAv)} ${deT(t.detAv)} · web ${t.dep}`)}
+      ${reglaBox}
+    </div>
+    <div style="margin-top:12px"><div style="position:relative;height:14px;background:#eee;border-radius:40px;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:${wDet}%;background:#9B5C6B"></div><div style="position:absolute;left:${wDet}%;top:0;bottom:0;width:${wOk}%;background:#416096"></div><div style="position:absolute;left:30%;top:0;bottom:0;width:2px;background:#111"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#666;margin-top:4px;flex-wrap:wrap;gap:6px"><span>${deT(t.detAv)} ${okT(t.okAv)} al local</span><span>línea negra = 30%</span><span>web ${t.dep}</span></div></div>
+    ${t.detAv>0&&t.okAv===0&&t.ok>0?`<div style="margin-top:10px;padding:8px 12px;border-radius:10px;background:#fdf6f8;border:1px solid #9B5C6B;color:#6E3A47;font-size:13px">Revisar: el detalle solo ya llena lo del local y no va ninguna OK.</div>`:''}
+    <div style="overflow-x:auto;margin-top:12px"><table style="border-collapse:separate;border-spacing:0;width:100%">
+      <tr><th></th>${talles.map(tl=>`<th style="font-size:14px;color:#555;font-weight:500;padding:4px">${e(tl)}</th>`).join('')}<th style="font-size:14px;font-weight:500;padding:4px">Total color</th></tr>
+      ${filas}
+      <tr><th style="text-align:left;padding:4px 8px;font-size:14px;font-weight:500">Total talle</th>${colTot}<td style="padding:4px">${sum(t.av,t.pool,true)}</td></tr>
+    </table></div>
+    <div style="font-size:12px;color:#666;margin-top:8px">En cada casillero: arriba lo que entró (OK + detalle), en el medio lo que va al local ${cel.dl?'con el detalle incluido':'(el detalle va a la web)'}, abajo el motivo.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px">
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#555;margin-right:auto;cursor:pointer"><input type="checkbox" ${it.division_det_web?'checked':''} onchange="logiDivToggleDetWeb('${id}',this.checked)"> Detalle a web</label>
+      ${manual?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivVolverSugerencia('${id}')">Volver a la sugerencia</button>`:''}
+      <button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivRepartir30('${id}')">Repartir 30/70</button>
+      <button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivAplicarTodo('${id}','max')">Todas las OK al local</button>
+      ${colores.length>1?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivCopiarPrimera('${id}')">Copiar 1ª fila a todas</button>`:''}
+      <button class="btn-sm" style="border-radius:40px;background:#416096;color:#fff;border-color:#416096;padding:8px 18px" onclick="logiDivConfirmar('${id}')">Confirmar división</button>
+    </div></div>`;
+}
 function logiDivisionHtml(id,it){
-  const cel=logiDivCeldas(it), {m,colores,talles}=cel, d=it.division_detalle||{}, t=logiDivTotales(it), e=utEsc;
+  const cel=logiDivCeldas(it), {colores}=cel, t=logiDivTotales(it), e=utEsc;
   if(it.division_confirmada){
-    return `<div class="logi-fecha" onclick="event.stopPropagation()" style="margin-top:6px">📦 Avellaneda <strong>${t.av}</strong>${t.det?` <span style="font-size:11px;color:var(--text2)">(${t.okAv} OK + ${t.det} detalle)</span>`:''} · Depósito <strong>${t.dep}</strong>
+    return `<div class="logi-fecha" onclick="event.stopPropagation()" style="margin-top:6px">📦 Avellaneda <strong>${t.av}</strong>${t.det?` <span style="font-size:11px;color:var(--text2)">(${t.okAv} OK + ${t.detAv} detalle)</span>`:''} · Depósito <strong>${t.dep}</strong>
       <div style="font-size:11px;color:var(--text2);margin-top:2px">${logiDivDetalleTexto(it).map(e).join('<br>')}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${['emir','ariel'].includes(quienSoy())?`<button class="btn-sm" style="background:#416096;color:#fff;border-color:#416096" onclick="logiTransferenciaHecha('${id}')">✓ Hecha en Ninox</button>`:'<span>⏳ Esperando la transferencia de Emir en Ninox</span>'}${currentUser==='ariel'?`<button class="btn-sm" onclick="logiDivReabrir('${id}')">✏️ Corregir</button>`:''}</div></div>`;
   }
   if(currentUser!=='ariel') return `<div class="logi-fecha" style="margin-top:4px">⏳ Esperando que Ariel cargue la división</div>`;
   if(!colores.length) return `<div class="logi-fecha" style="margin-top:4px">Sin grilla para dividir</div>`;
-  const okB=n=>`<span style="display:block;font-size:10px;line-height:1;padding:2px 4px;border-radius:4px;background:#E6EEF4;color:#2E4A6B;white-space:nowrap">OK ${n}</span>`;
-  const detB=n=>`<span style="display:block;font-size:10px;line-height:1;padding:2px 4px;border-radius:4px;background:${n?'#F6E9EC':'#f3f3f3'};color:${n?'#6E3A47':'#999'};white-space:nowrap">Det ${n}</span>`;
-  const inp='width:44px;border-radius:6px;padding:3px;font-size:12px;text-align:center';
-  const esc=x=>e(x).replace(/'/g,"\\'");
-  const head=talles.map(tl=>`<th style="padding:3px 4px;font-size:11px;color:var(--text2);text-align:center;font-weight:600">${e(tl)}<br><input type="number" min="0" placeholder="todo" title="OK por color en el talle ${e(tl)}" style="${inp};border:1px dashed #416096;width:50px;margin-top:2px" onchange="if(this.value!=='')logiDivAplicarTalle('${id}','${esc(tl)}',this.value)"></th>`).join('');
-  const filas=colores.map(c=>{
-    let tot=0;
-    const celdas=talles.map(tl=>{ const k=logiDivKey(c,tl), u=m[k]||0;
-      if(!u) return `<td style="text-align:center;padding:2px;background:#f6f6f6;color:#bbb;font-size:11px">—</td>`;
-      const okMax=cel.ok[k]||0, de=cel.det[k]||0, v=logiDivOkElegidas(cel,d,k); tot+=de+v;
-      return `<td style="padding:2px 3px"><div style="display:flex;gap:3px;align-items:center;justify-content:center">${okMax?`<input type="number" min="0" max="${okMax}" value="${v||''}" placeholder="0" title="OK a Avellaneda (hay ${okMax} OK)" style="${inp};border:1px solid ${v?'#416096':'var(--border)'}" onchange="logiDivSetCelda('${id}','${k}',this.value)">`:`<span style="width:44px;text-align:center;font-size:11px;color:#bbb">—</span>`}<div style="display:flex;flex-direction:column;gap:2px">${okB(okMax)}${detB(de)}</div></div></td>`;
-    }).join('');
-    return `<tr style="border-top:1px solid var(--border)"><td style="padding:4px 6px 4px 0;white-space:nowrap"><div style="display:flex;gap:5px;align-items:center"><input type="number" min="0" placeholder="todo" title="OK por talle en ${e(c)}" style="${inp};border:1px dashed #416096;width:50px" onchange="if(this.value!=='')logiDivAplicarColor('${id}','${esc(c)}',this.value)"><span style="font-size:12px">${e(c)}</span></div></td>${celdas}<td style="text-align:right;font-weight:600;font-size:12px;padding-left:6px">${tot}</td></tr>`;
-  }).join('');
+  // En la tarjeta: resumen + abrir la grilla grande (dic 2026: la grilla chica quedaba muy apretada).
+  const r=logiDivResumen(it);
   return `<div class="logi-fecha" onclick="event.stopPropagation()" style="margin-top:6px;display:block">
-    ${logiDivGrandeId===id?'':`<button class="btn-sm" style="float:right;background:#416096;color:#fff;border-color:#416096;border-radius:40px" onclick="logiDivAbrirGrande('${id}')">⤢ Abrir grande</button>`}<div style="margin-bottom:4px">📦 Cargá cuántas <b>OK</b> van a <b>Avellaneda</b> · el detalle va siempre al local · el resto queda en depósito</div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:6px">Total <b>${t.pool}</b><span>${okB(t.ok).replace('display:block','display:inline-block')}</span><span>${detB(t.det).replace('display:block','display:inline-block')}</span></div>
-    <div style="overflow-x:auto"><table style="border-collapse:collapse"><tr><th style="text-align:left;padding:3px 0"><input type="number" min="0" placeholder="todo" title="OK en todos los casilleros" style="${inp};border:1px dashed #416096;width:50px" onchange="if(this.value!=='')logiDivAplicarTodo('${id}',this.value)"></th>${head}<th style="font-size:11px;color:var(--text2);text-align:right;padding-left:6px">Avell.</th></tr>${filas}</table></div>
-    <div style="font-size:11px;color:var(--text3);margin-top:4px">Casillero de arriba = ese talle en todos los colores · de la izquierda = ese color en todos los talles · esquina = todo. Nunca pasa de las OK que hay.</div>
-    <div style="margin:6px 0;font-size:12px">Avellaneda <b style="color:#416096">${t.av}</b> (${t.okAv} OK + ${t.det} detalle) · Depósito <b>${t.dep}</b></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-sm" onclick="logiDivAplicarTodo('${id}','max')">Todas las OK al local</button>${colores.length>1?`<button class="btn-sm" onclick="logiDivCopiarPrimera('${id}')">Copiar 1ª fila a todas</button>`:''}<button class="btn-sm" style="background:#416096;color:#fff;border-color:#416096" onclick="logiDivConfirmar('${id}')">Confirmar división</button></div></div>`;
+    <div style="font-size:12px;margin-bottom:6px">📦 Total <b>${t.pool}</b> = ${t.ok} OK + ${t.det} det · ${logiDivResumenHtml(it)}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-sm" style="background:#416096;color:#fff;border-color:#416096;border-radius:40px" onclick="logiDivAbrirGrande('${id}')">⤢ Abrir división</button>${r&&!r.manual&&!r.revisar?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivAceptar('${id}')">Aceptar sugerencia</button>`:''}${r&&r.manual?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivConfirmar('${id}')">Confirmar división</button>`:''}</div></div>`;
 }
 function logiRenderTransferencias(){
   const el=document.getElementById('logi-transferencias'); if(!el) return;

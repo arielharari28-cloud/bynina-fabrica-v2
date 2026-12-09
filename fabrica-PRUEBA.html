@@ -6823,13 +6823,15 @@ function utPedidoFechaChip(t,chip){
   const p=utPedidosFecha[utTallerKey(t)];
   return p&&p.ts?chip('Le pediste fecha '+utDiaFecha(p.ts),'border:1px solid #416096;color:#416096'):'';
 }
+// Foto chica para la hoja (las originales de Cloudinary pesan mucho y hacían lenta la imagen).
+function utMandarMini(url){ url=String(url||''); return /res\.cloudinary\.com\/.+\/upload\//.test(url)?url.replace('/upload/','/upload/w_180,h_225,c_fill,q_auto,f_jpg/'):url; }
 function utMandarFilas(taller){ return (utFilasTodas||[]).filter(f=>utTallerDe(f.item,f.secId)===taller); }
 // Datos de cada corte tal como los ve el taller.
 function utMandarDato(f){
   const it=f.item, hoy=new Date(); hoy.setHours(0,0,0,0);
   const colores=[...new Set((calcularGrillaEsperada(it)||[]).map(x=>String(x.color||'').trim()).filter(Boolean))];
   const nombre=it.es_complemento&&it.complemento_de?`${it.complemento_de.que||'Complemento'} del corte ${it.complemento_de.numero}`:(it.name||'');
-  const d={f,id:f.secId+'|'+f.itemId,foto:it.foto||'',corte:it.numero_corte||'',nombre,cantidad:f.cantidad,colores,dias:f.dias,notas:[],tag:null,pedirFecha:false,atrasada:false,fecha:it.fecha_estimada_entrega_taller||''};
+  const d={f,id:f.secId+'|'+f.itemId,foto:utMandarMini(it.foto),corte:it.numero_corte||'',nombre,cantidad:f.cantidad,colores,dias:f.dias,notas:[],tag:null,pedirFecha:false,atrasada:false,fecha:it.fecha_estimada_entrega_taller||''};
   const bq=utBloqueTaller(f);
   if(bq===2){
     d.retirar=true;
@@ -6906,6 +6908,7 @@ function utMandarTallerAbrir(taller){
   let ov=document.getElementById('ut-mandar');
   if(!ov){ ov=document.createElement('div'); ov.id='ut-mandar'; ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px'; ov.onclick=ev=>{ if(ev.target===ov) utMandarCerrar(); }; document.body.appendChild(ov); }
   ov.style.display='flex'; utMandarRender();
+  utMandarCargarH2C().catch(()=>{});
 }
 function utMandarCerrar(){ utMandarTaller=null; const ov=document.getElementById('ut-mandar'); if(ov){ ov.style.display='none'; ov.innerHTML=''; } }
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&utMandarTaller) utMandarCerrar(); });
@@ -6948,7 +6951,8 @@ async function utMandarImagen(){
   try{
     await utMandarCargarH2C();
     const el=document.getElementById('ut-mandar-hoja');
-    const canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff'});
+    await Promise.all([...el.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,4000);})));
+    const canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff',imageTimeout:6000,logging:false});
     const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
     const nombre=`Cortes ${utMandarTaller} ${new Date().toISOString().slice(0,10)}.png`.replace(/[^\w\s.\-áéíóúñÁÉÍÓÚÑ]/g,'');
     const file=new File([blob],nombre,{type:'image/png'});

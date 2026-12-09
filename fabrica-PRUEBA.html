@@ -6815,7 +6815,8 @@ function utGaleriaHtml(vis){
 // prometida o espacio para la fecha) y, aparte, los que todavía tiene que retirar. Nada interno (precio,
 // aclaraciones, Mini Sur). Debajo, "Cargar fechas" para guardar todas las fechas que contesta el taller
 // (es la misma fecha de entrega del corte). Al mandar queda registrado cuándo se le pidió.
-var utFilasTodas=[], utMandarTaller=null, utPedidosFecha=null;
+var utFilasTodas=[], utMandarTaller=null, utPedidosFecha=null, utMandarFuera=new Set();
+const UT_MANDAR_CHICO=5; // cortes de 5 prendas o menos: se pueden sacar de la hoja (pedido de Ariel 8/12)
 function utPuedeMandarTaller(){ return ['ariel','noelia'].includes(quienSoy()); }
 function utTallerKey(t){ return String(t||'').trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_')||'sin_taller'; }
 function utPedidoFechaChip(t,chip){
@@ -6857,8 +6858,8 @@ function utMandarDato(f){
   Object.values(it.complementos||{}).forEach(c=>{ if(!c||!c.numero) return; const x=cmpFind(c.numero); if(x&&x.secId===SEC_CMP_ENTREGADO) return; if(!x||x.secId==='s3'||!cmpCortado(x)) d.notas.push(`Falta: ${c.que||'complemento'} (te lo mandamos aparte)`); });
   return d;
 }
-function utMandarDatos(taller){
-  const l=utMandarFilas(taller).map(utMandarDato);
+function utMandarDatos(taller,todos){
+  const l=utMandarFilas(taller).map(utMandarDato).filter(d=>todos||!utMandarFuera.has(d.id));
   const orden=d=>d.atrasada?0:d.pedirFecha?1:2;
   const tiene=l.filter(d=>!d.retirar).sort((a,b)=>orden(a)-orden(b)||(b.dias||0)-(a.dias||0));
   const retirar=l.filter(d=>d.retirar).sort((a,b)=>(b.dias||0)-(a.dias||0));
@@ -6904,7 +6905,7 @@ function utMandarTexto(taller){
   return t;
 }
 function utMandarTallerAbrir(taller){
-  utMandarTaller=taller;
+  utMandarTaller=taller; utMandarFuera=new Set();
   let ov=document.getElementById('ut-mandar');
   if(!ov){ ov=document.createElement('div'); ov.id='ut-mandar'; ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px'; ov.onclick=ev=>{ if(ev.target===ov) utMandarCerrar(); }; document.body.appendChild(ov); }
   ov.style.display='flex'; utMandarRender();
@@ -6913,7 +6914,8 @@ function utMandarCerrar(){ utMandarTaller=null; const ov=document.getElementById
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&utMandarTaller) utMandarCerrar(); });
 function utMandarRender(){
   const ov=document.getElementById('ut-mandar'); if(!ov||!utMandarTaller) return;
-  const t=utMandarTaller, e=utEsc, {tiene}=utMandarDatos(t);
+  const t=utMandarTaller, e=utEsc, {tiene}=utMandarDatos(t,true), tod=utMandarDatos(t,true);
+  const chicos=tod.tiene.concat(tod.retirar).filter(d=>(d.cantidad||0)<=UT_MANDAR_CHICO);
   const b='border-radius:40px;padding:7px 16px;font-size:13px;border:1px solid #416096;cursor:pointer';
   const filasFecha=tiene.map(d=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:13px">
       <span style="flex:1;min-width:0">${d.corte?e(d.corte)+' · ':''}${e(d.nombre)}${d.atrasada?' <span style="color:#9B5C6B;font-size:12px">atrasado</span>':''}</span>
@@ -6928,6 +6930,9 @@ function utMandarRender(){
           <button style="${b};background:#fff;color:#416096" onclick="utMandarCopiarTexto()">Copiar texto</button>
         </div>
         <div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.5">Se abre la hoja lista: elegí "Guardar como PDF" y mandala por WhatsApp. Si no se abre, revisá que el navegador no esté bloqueando ventanas nuevas.</div>
+        ${chicos.length?`<div style="font-weight:700;font-size:14px;margin:18px 0 4px">Cortes chicos (${UT_MANDAR_CHICO} prendas o menos)</div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:4px">Destildá los que no quieras que salgan en la hoja.</div>
+        ${chicos.map(d=>`<label style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:13px;cursor:pointer"><input type="checkbox" ${utMandarFuera.has(d.id)?'':'checked'} onchange="utMandarToggle('${e(d.id)}',this.checked)"><span style="flex:1">${d.corte?e(d.corte)+' · ':''}${e(d.nombre)}</span><span style="color:var(--text2)">${d.cantidad||0} u.${d.retirar?' · para retirar':''}</span></label>`).join('')}`:''}
         ${tiene.length?`<div style="font-weight:700;font-size:14px;margin:18px 0 4px">Cargar fechas (cuando el taller contesta)</div>
         <div id="ut-mandar-fechas">${filasFecha}</div>
         <button style="${b};background:#416096;color:#fff;margin-top:10px" onclick="utMandarGuardarFechas()">Guardar fechas</button>
@@ -6935,6 +6940,7 @@ function utMandarRender(){
       </div>
     </div></div>`;
 }
+function utMandarToggle(id,incluir){ if(incluir) utMandarFuera.delete(id); else utMandarFuera.add(id); utMandarRender(); }
 function utMandarRegistrar(){
   const t=utMandarTaller; if(!t) return;
   db.ref('fabrica_v5/talleres_pedido_fecha/'+utTallerKey(t)).set({taller:t,ts:Date.now(),por:quienSoy()});

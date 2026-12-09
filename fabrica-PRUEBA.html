@@ -6803,11 +6803,179 @@ function utGaleriaHtml(vis){
     return `<div style="border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px;background:#fff">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <div style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px">${e(t)}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${chip(`${l.length} corte${l.length!==1?'s':''} · ${prendas} prendas`,'background:var(--surface2);color:var(--text)')}${proximas.length?chip('Próxima entrega '+utDiaFecha(proximas[0]),'background:#416096;color:#fff'):''}${alertas?chip(alertas,'background:#9B5C6B;color:#fff'):''}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${chip(`${l.length} corte${l.length!==1?'s':''} · ${prendas} prendas`,'background:var(--surface2);color:var(--text)')}${proximas.length?chip('Próxima entrega '+utDiaFecha(proximas[0]),'background:#416096;color:#fff'):''}${alertas?chip(alertas,'background:#9B5C6B;color:#fff'):''}${utPedidoFechaChip(t,chip)}${utPuedeMandarTaller()&&t!=='Sin taller'?`<button class="btn-sm" style="background:#416096;color:#fff;border-color:#416096;border-radius:40px" onclick="event.stopPropagation();utMandarTallerAbrir('${e(t).replace(/'/g,"\\'")}')">📲 Mandar a ${e(t)}</button>`:''}</div></div>
       ${retirados.length?grid(retirados):''}
       ${noRet.length?`<div style="font-size:12px;font-weight:700;color:var(--text2);margin:${retirados.length?'14px':'0'} 0 8px;text-transform:uppercase;letter-spacing:.4px">🚚 Todavía no retiró · ${noRet.length}</div>${grid(noRet)}`:''}
     </div>`;
   }).join('')||'<div class="empty-state">No hay cortes con ese filtro</div>';
+}
+// ===== Mandar al taller (8/12/2026, pedido de Ariel, mockup aprobado) =====
+// En Talleres → "Por taller · fotos", cada taller tiene "📲 Mandar a …": arma una imagen tamaño celular
+// para mandar por WhatsApp con los cortes que tiene (foto, días, colores, avío que le debemos, fecha
+// prometida o espacio para la fecha) y, aparte, los que todavía tiene que retirar. Nada interno (precio,
+// aclaraciones, Mini Sur). Debajo, "Cargar fechas" para guardar todas las fechas que contesta el taller
+// (es la misma fecha de entrega del corte). Al mandar queda registrado cuándo se le pidió.
+var utFilasTodas=[], utMandarTaller=null, utPedidosFecha=null;
+function utPuedeMandarTaller(){ return ['ariel','noelia'].includes(quienSoy()); }
+function utTallerKey(t){ return String(t||'').trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_')||'sin_taller'; }
+function utPedidoFechaChip(t,chip){
+  if(utPedidosFecha===null){ utPedidosFecha={}; db.ref('fabrica_v5/talleres_pedido_fecha').on('value',s=>{ utPedidosFecha=s.val()||{}; if(utOrden==='galeria'&&typeof renderSections==='function') renderSections('talleres'); }); }
+  const p=utPedidosFecha[utTallerKey(t)];
+  return p&&p.ts?chip('Le pediste fecha '+utDiaFecha(p.ts),'border:1px solid #416096;color:#416096'):'';
+}
+function utMandarFilas(taller){ return (utFilasTodas||[]).filter(f=>utTallerDe(f.item,f.secId)===taller); }
+// Datos de cada corte tal como los ve el taller.
+function utMandarDato(f){
+  const it=f.item, hoy=new Date(); hoy.setHours(0,0,0,0);
+  const colores=[...new Set((calcularGrillaEsperada(it)||[]).map(x=>String(x.color||'').trim()).filter(Boolean))];
+  const nombre=it.es_complemento&&it.complemento_de?`${it.complemento_de.que||'Complemento'} del corte ${it.complemento_de.numero}`:(it.name||'');
+  const d={f,id:f.secId+'|'+f.itemId,foto:it.foto||'',corte:it.numero_corte||'',nombre,cantidad:f.cantidad,colores,dias:f.dias,notas:[],tag:null,pedirFecha:false,atrasada:false,fecha:it.fecha_estimada_entrega_taller||''};
+  const bq=utBloqueTaller(f);
+  if(bq===2){
+    d.retirar=true;
+    d.tag=it.fecha_estimada_entrega?{t:'Retirás '+utDiaFecha(utIsoTs(it.fecha_estimada_entrega)),c:'azul'}:{t:'Listo para retirar',c:'azul'};
+  } else if(f.estado==='parcial'){
+    d.tag={t:`Te faltan entregar ${f.cantidad}`,c:'rosa'}; d.pedirFecha=!d.fecha;
+    if(d.fecha){ const v=utIsoTs(d.fecha)<hoy.getTime(); d.atrasada=v; d.tag2=v?{t:'Prometiste '+utDiaFecha(utIsoTs(d.fecha)),c:'rosa'}:{t:'Entrega '+utDiaFecha(utIsoTs(d.fecha)),c:'celeste'}; d.pedirFecha=v; }
+  } else {
+    if(d.fecha){ const v=utIsoTs(d.fecha)<hoy.getTime(); d.atrasada=v; d.tag2=v?{t:'Prometiste '+utDiaFecha(utIsoTs(d.fecha)),c:'rosa'}:{t:'Entrega '+utDiaFecha(utIsoTs(d.fecha)),c:'celeste'}; d.pedirFecha=v; }
+    else d.pedirFecha=true;
+  }
+  if(!d.retirar&&f.dias!=null) d.tag={t:f.estado==='parcial'?d.tag.t:(f.dias===0?'Lo retiraste hoy':f.dias===1?'Hace 1 día en tu taller':`Hace ${f.dias} días en tu taller`),c:d.atrasada?'rosa':'azul'};
+  // Avíos que le debemos (con la fecha en que se lo llevamos, si se sabe).
+  if(f.avio&&f.avio.pend&&f.avio.pend.length){
+    f.avio.pend.forEach(av=>{
+      let cuando='';
+      if(av.fecha_llegada) cuando=' · te lo llevamos '+utDiaFecha(utIsoTs(av.fecha_llegada));
+      else if(av.fecha_pedido){ const ped=logiParseFechaEntregado(av.fecha_pedido); if(ped){ const l=sumarDiasHabiles(ped,av.tenido?7:2); if(l>=hoy.getTime()) cuando=' · te lo llevamos ~'+utDiaFecha(l); } }
+      d.notas.push('Te falta: '+(av.nombre||'avío')+cuando);
+    });
+  }
+  // Partes del corte que todavía no se cortaron (cuello, complemento).
+  Object.values(it.complementos||{}).forEach(c=>{ if(!c||!c.numero) return; const x=cmpFind(c.numero); if(x&&x.secId===SEC_CMP_ENTREGADO) return; if(!x||x.secId==='s3'||!cmpCortado(x)) d.notas.push(`Falta: ${c.que||'complemento'} (te lo mandamos aparte)`); });
+  return d;
+}
+function utMandarDatos(taller){
+  const l=utMandarFilas(taller).map(utMandarDato);
+  const orden=d=>d.atrasada?0:d.pedirFecha?1:2;
+  const tiene=l.filter(d=>!d.retirar).sort((a,b)=>orden(a)-orden(b)||(b.dias||0)-(a.dias||0));
+  const retirar=l.filter(d=>d.retirar).sort((a,b)=>(b.dias||0)-(a.dias||0));
+  return {tiene,retirar};
+}
+function utMandarHojaHtml(taller){
+  const {tiene,retirar}=utMandarDatos(taller), e=utEsc, hoy=new Date();
+  const dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const col={azul:'border:1px solid #416096;color:#416096',rosa:'background:#9B5C6B;color:#fff',celeste:'background:#8FADC5;color:#1b2f40',rosaClaro:'background:#fbeef1;color:#9B5C6B'};
+  const pill=(t,c)=>`<span style="display:inline-block;font-size:12px;padding:2px 9px;border-radius:40px;margin:4px 4px 0 0;${col[c]||col.azul}">${e(t)}</span>`;
+  const prendas=l=>l.reduce((s,d)=>s+(d.cantidad||0),0);
+  const card=d=>`<div style="display:flex;gap:12px;padding:12px 14px;border-top:1px solid #e5e5e5">
+    ${d.foto?`<img src="${e(d.foto)}" crossorigin="anonymous" style="width:78px;height:98px;object-fit:cover;border-radius:8px;flex:none">`:'<div style="width:78px;height:98px;border-radius:8px;background:#ececec;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#999">sin foto</div>'}
+    <div style="min-width:0;flex:1">
+      <div style="font-weight:600;font-size:15px;line-height:1.25">${d.corte?'Corte '+e(d.corte)+' · ':''}${e(d.nombre)}</div>
+      <div style="font-size:13px;color:#555;margin-top:2px">${d.cantidad||0} prendas${d.colores.length?' · '+e(d.colores.join(', ')):''}</div>
+      <div>${d.tag?pill(d.tag.t,d.tag.c):''}${d.tag2?pill(d.tag2.t,d.tag2.c):''}${d.notas.map(n=>pill(n,'rosaClaro')).join('')}</div>
+      ${d.pedirFecha?`<div style="margin-top:7px;border:1px dashed #416096;border-radius:8px;padding:5px 9px;font-size:13px;color:#416096">${d.atrasada?'Nueva fecha':'Fecha'} de entrega: ________</div>`:''}
+    </div></div>`;
+  const sec=(t)=>`<div style="background:#f5f5f5;padding:7px 14px;font-family:Poppins,sans-serif;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-top:1px solid #e5e5e5">${t}</div>`;
+  const faltan=tiene.filter(d=>d.pedirFecha).length;
+  return `<div id="ut-mandar-hoja" style="width:420px;background:#fff;color:#111;font-family:Inter,sans-serif;border-radius:14px;overflow:hidden;border:1px solid #e5e5e5">
+    <div style="background:#3F2A2F;color:#fff;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:7px 14px">byNINA · cortes en tu taller</div>
+    <div style="padding:14px">
+      <div style="font-family:'Didot','Bodoni 72','Playfair Display',Georgia,serif;font-size:26px;letter-spacing:.12em">NINA</div>
+      <div style="font-family:Poppins,sans-serif;font-weight:600;font-size:18px;margin-top:4px;text-transform:uppercase">${e(taller)}</div>
+      <div style="font-size:13px;color:#555">${dias[hoy.getDay()]} ${hoy.getDate()}/${hoy.getMonth()+1} · ${tiene.length} corte${tiene.length!==1?'s':''} · ${prendas(tiene)} prendas</div>
+    </div>
+    ${tiene.length?sec('En tu taller')+tiene.map(card).join(''):''}
+    ${retirar.length?sec(`Para retirar · ${retirar.length}`)+retirar.map(card).join(''):''}
+    ${!tiene.length&&!retirar.length?'<div style="padding:14px;font-size:13px;color:#555">No tenés cortes con nosotros.</div>':''}
+    ${faltan?`<div style="padding:12px 14px;border-top:1px solid #e5e5e5;font-size:13px;color:#555">¿Nos pasás la fecha de entrega de ${faltan===1?'este corte':'los que no tienen'}? ¡Gracias!</div>`:''}
+  </div>`;
+}
+function utMandarTexto(taller){
+  const {tiene,retirar}=utMandarDatos(taller);
+  const lin=d=>{ const p=[`• ${d.corte?'Corte '+d.corte+' · ':''}${d.nombre} — ${d.cantidad||0} prendas`];
+    if(d.tag) p.push('  '+d.tag.t); if(d.tag2) p.push('  '+d.tag2.t); d.notas.forEach(n=>p.push('  '+n));
+    if(d.pedirFecha) p.push(`  👉 ${d.atrasada?'Nueva fecha':'Fecha'} de entrega: ?`); return p.join('\n'); };
+  let t=`Hola! Te paso los cortes de By Nina que tenés en el taller:\n\n${tiene.map(lin).join('\n\n')}`;
+  if(retirar.length) t+=`\n\nPara retirar:\n${retirar.map(lin).join('\n\n')}`;
+  if(tiene.some(d=>d.pedirFecha)) t+='\n\n¿Nos pasás la fecha de entrega de los que no tienen? ¡Gracias!';
+  return t;
+}
+function utMandarTallerAbrir(taller){
+  utMandarTaller=taller;
+  let ov=document.getElementById('ut-mandar');
+  if(!ov){ ov=document.createElement('div'); ov.id='ut-mandar'; ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px'; ov.onclick=ev=>{ if(ev.target===ov) utMandarCerrar(); }; document.body.appendChild(ov); }
+  ov.style.display='flex'; utMandarRender();
+}
+function utMandarCerrar(){ utMandarTaller=null; const ov=document.getElementById('ut-mandar'); if(ov){ ov.style.display='none'; ov.innerHTML=''; } }
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&utMandarTaller) utMandarCerrar(); });
+function utMandarRender(){
+  const ov=document.getElementById('ut-mandar'); if(!ov||!utMandarTaller) return;
+  const t=utMandarTaller, e=utEsc, {tiene}=utMandarDatos(t);
+  const b='border-radius:40px;padding:7px 16px;font-size:13px;border:1px solid #416096;cursor:pointer';
+  const filasFecha=tiene.map(d=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:13px">
+      <span style="flex:1;min-width:0">${d.corte?e(d.corte)+' · ':''}${e(d.nombre)}${d.atrasada?' <span style="color:#9B5C6B;font-size:12px">atrasado</span>':''}</span>
+      <input type="date" class="ut-in" data-sec="${e(d.f.secId)}" data-item="${e(d.f.itemId)}" data-orig="${e(d.fecha)}" value="${e(d.fecha)}" style="width:150px"></div>`).join('');
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:18px 20px;max-width:900px;width:100%;font-family:Inter,sans-serif">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><div style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px">📲 Mandar a ${e(t)}</div><button class="btn-sm" style="border-radius:40px" onclick="utMandarCerrar()">✕ Cerrar</button></div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
+      <div style="flex:none;max-width:100%;overflow:auto">${utMandarHojaHtml(t)}</div>
+      <div style="flex:1;min-width:260px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button style="${b};background:#416096;color:#fff" onclick="utMandarImagen()" id="ut-mandar-btn-img">${navigator.canShare?'Compartir imagen':'Descargar imagen'}</button>
+          <button style="${b};background:#fff;color:#416096" onclick="utMandarCopiarTexto()">Copiar texto</button>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.5">Desde el celu, "Compartir imagen" abre WhatsApp directo. En la compu se descarga y la mandás por WhatsApp Web.</div>
+        ${tiene.length?`<div style="font-weight:700;font-size:14px;margin:18px 0 4px">Cargar fechas (cuando el taller contesta)</div>
+        <div id="ut-mandar-fechas">${filasFecha}</div>
+        <button style="${b};background:#416096;color:#fff;margin-top:10px" onclick="utMandarGuardarFechas()">Guardar fechas</button>
+        <div style="font-size:12px;color:var(--text2);margin-top:6px">Es la misma fecha de entrega del corte que se ve en Talleres.</div>`:''}
+      </div>
+    </div></div>`;
+}
+function utMandarRegistrar(){
+  const t=utMandarTaller; if(!t) return;
+  db.ref('fabrica_v5/talleres_pedido_fecha/'+utTallerKey(t)).set({taller:t,ts:Date.now(),por:quienSoy()});
+  logActivity('Le mandó al taller sus cortes para pedir fecha',t);
+}
+function utMandarCargarH2C(){
+  if(window.html2canvas) return Promise.resolve();
+  return new Promise((ok,mal)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload=ok; s.onerror=mal; document.head.appendChild(s); });
+}
+async function utMandarImagen(){
+  const btn=document.getElementById('ut-mandar-btn-img'), txt=btn?btn.textContent:'';
+  if(btn){ btn.textContent='Armando imagen…'; btn.disabled=true; }
+  try{
+    await utMandarCargarH2C();
+    const el=document.getElementById('ut-mandar-hoja');
+    const canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff'});
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const nombre=`Cortes ${utMandarTaller} ${new Date().toISOString().slice(0,10)}.png`.replace(/[^\w\s.\-áéíóúñÁÉÍÓÚÑ]/g,'');
+    const file=new File([blob],nombre,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file],title:'Cortes '+utMandarTaller}); utMandarRegistrar(); }catch(err){ if(err&&err.name!=='AbortError') throw err; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      utMandarRegistrar(); showToast('✅ Imagen descargada — mandala por WhatsApp');
+    }
+  }catch(err){ console.error(err); showToast('No se pudo armar la imagen. Probá "Copiar texto".'); }
+  finally{ if(btn){ btn.textContent=txt; btn.disabled=false; } }
+}
+function utMandarCopiarTexto(){
+  const t=utMandarTexto(utMandarTaller);
+  const ok=()=>{ utMandarRegistrar(); showToast('✅ Texto copiado — pegalo en WhatsApp'); };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,()=>{ prompt('Copiá el texto:',t); ok(); });
+  else { prompt('Copiá el texto:',t); ok(); }
+}
+function utMandarGuardarFechas(){
+  const ins=[...document.querySelectorAll('#ut-mandar-fechas input[type=date]')];
+  let n=0;
+  ins.forEach(i=>{ if((i.value||'')!==(i.dataset.orig||'')){ setFechaEntregaTallerCorte(i.dataset.sec,i.dataset.item,i.value||''); n++; } });
+  if(!n){ showToast('No cambiaste ninguna fecha'); return; }
+  logActivity('Cargó fechas de entrega del taller',`${utMandarTaller}: ${n} corte${n!==1?'s':''}`);
+  showToast(`✅ ${n} fecha${n!==1?'s':''} guardada${n!==1?'s':''}`);
+  setTimeout(utMandarRender,400);
 }
 // Muestra / Ficha / Ninox se tildan directo en la fila de Pendiente retiro (antes había que abrir la tarjeta completa).
 function utChecklistRetiroHtml(f){
@@ -6861,6 +7029,7 @@ function renderResumenPipelineTalleres(){
     filas.push({secId:secRevSaldo,itemId,item,sec:sectionsData[secRevSaldo],estado:'parcial',parcial,avio:null,cantidad:parcial.cantidad,dias:diasEntre(parcial.desde)});
   });
   if(filtroMarca) filas=filas.filter(f=>(f.item.marca||marcasList[0]||'By Nina')===filtroMarca);
+  utFilasTodas=filas.slice();   // para "Mandar al taller": todos los cortes del taller, sin filtros de estado ni búsqueda
   // Talleres presentes (antes de filtrar por taller, así el selector siempre muestra todos)
   const talleresLista=[...new Set(filas.map(f=>utTallerDe(f.item,f.secId)))].sort((a,b)=>a==='Sin taller'?1:b==='Sin taller'?-1:a.localeCompare(b));
   if(utTaller&&!talleresLista.includes(utTaller)) utTaller='';

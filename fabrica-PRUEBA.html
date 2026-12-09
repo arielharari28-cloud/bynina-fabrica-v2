@@ -19304,6 +19304,23 @@ function logiDivisionHtml(id,it){
     <div style="font-size:12px;margin-bottom:6px">📦 Total <b>${t.pool}</b> = ${t.ok} OK + ${t.det} det · ${logiDivResumenHtml(it)}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-sm" style="background:#416096;color:#fff;border-color:#416096;border-radius:40px" onclick="logiDivAbrirGrande('${id}')">⤢ Abrir división</button>${r&&!r.manual&&!r.revisar?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivAceptar('${id}')">Aceptar sugerencia</button>`:''}${r&&r.manual?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="logiDivConfirmar('${id}')">Confirmar división</button>`:''}</div></div>`;
 }
+// Restauradas 8/12/2026 (se habían borrado en bfb8c92 y el botón "✓ Hecha en Ninox" y "✏️ Corregir" no hacían nada).
+function logiDivReabrir(itemId){
+  db.ref(`fabrica_v5/logistica/items/${itemId}`).update({division_confirmada:null,division_confirmada_fecha:null,division_confirmada_por:null});
+}
+function logiCerrarDividido(itemId,como){
+  const up={}, b=`fabrica_v5/logistica/items/${itemId}`;
+  up[b+'/dividido']=true; up[b+'/estado']='cerrado'; up[b+'/fecha_cerrado']=Date.now(); up[b+'/cerrado_por']=currentUser;
+  if(como==='ninox'){ up[b+'/transferencia_ninox']=true; up[b+'/transferencia_ninox_por']=currentUser; up[b+'/transferencia_ninox_fecha']=Date.now(); up[b+'/preparar_transf']=true; }
+  db.ref().update(up);
+  logActivity(como==='ninox'?'Hizo la transferencia en Ninox — pasa a Finalizado':'Marcó dividido — pasa a Finalizado',logiItemsData[itemId]?.code||itemId);
+  showToast('✅ Pasó a Finalizados');
+}
+function logiTransferenciaHecha(itemId){
+  if(!['emir','ariel'].includes(quienSoy())){ showToast('La transferencia la marca Emir'); return; }
+  if(!confirm('¿Ya hiciste la transferencia en Ninox? El corte pasa a Finalizado y te queda arriba en "Preparar transferencia" para separarla y marcar lo recibido.')) return;
+  logiCerrarDividido(itemId,'ninox');
+}
 function logiRenderTransferencias(){
   const el=document.getElementById('logi-transferencias'); if(!el) return;
   const yo=quienSoy();

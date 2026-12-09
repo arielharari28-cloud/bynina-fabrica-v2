@@ -6908,7 +6908,6 @@ function utMandarTallerAbrir(taller){
   let ov=document.getElementById('ut-mandar');
   if(!ov){ ov=document.createElement('div'); ov.id='ut-mandar'; ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px'; ov.onclick=ev=>{ if(ev.target===ov) utMandarCerrar(); }; document.body.appendChild(ov); }
   ov.style.display='flex'; utMandarRender();
-  utMandarCargarH2C().catch(()=>{});
 }
 function utMandarCerrar(){ utMandarTaller=null; const ov=document.getElementById('ut-mandar'); if(ov){ ov.style.display='none'; ov.innerHTML=''; } }
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&utMandarTaller) utMandarCerrar(); });
@@ -6925,10 +6924,10 @@ function utMandarRender(){
       <div style="flex:none;max-width:100%;overflow:auto">${utMandarHojaHtml(t)}</div>
       <div style="flex:1;min-width:260px">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button style="${b};background:#416096;color:#fff" onclick="utMandarImagen()" id="ut-mandar-btn-img">${navigator.canShare?'Compartir imagen':'Descargar imagen'}</button>
+          <button style="${b};background:#416096;color:#fff" onclick="utMandarPDF()">📄 Armar PDF</button>
           <button style="${b};background:#fff;color:#416096" onclick="utMandarCopiarTexto()">Copiar texto</button>
         </div>
-        <div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.5">Desde el celu, "Compartir imagen" abre WhatsApp directo. En la compu se descarga y la mandás por WhatsApp Web.</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.5">Se abre la hoja lista: elegí "Guardar como PDF" y mandala por WhatsApp. Si no se abre, revisá que el navegador no esté bloqueando ventanas nuevas.</div>
         ${tiene.length?`<div style="font-weight:700;font-size:14px;margin:18px 0 4px">Cargar fechas (cuando el taller contesta)</div>
         <div id="ut-mandar-fechas">${filasFecha}</div>
         <button style="${b};background:#416096;color:#fff;margin-top:10px" onclick="utMandarGuardarFechas()">Guardar fechas</button>
@@ -6965,6 +6964,24 @@ async function utMandarImagen(){
     }
   }catch(err){ console.error(err); showToast('No se pudo armar la imagen. Probá "Copiar texto".'); }
   finally{ if(btn){ btn.textContent=txt; btn.disabled=false; } }
+}
+// PDF (8/12, pedido de Ariel: la imagen no se veía ni se descargaba bien). Mismo sistema que "Imprimir todo"
+// de Logística: abre la hoja en otra pestaña y se guarda como PDF desde el diálogo de imprimir.
+function utMandarPDF(){
+  const t=utMandarTaller; if(!t) return;
+  const hoja=utMandarHojaHtml(t).replace('width:420px;','width:100%;max-width:170mm;margin:0 auto;');
+  const titulo=`Cortes ${t} ${new Date().toLocaleDateString('es-AR').replace(/\//g,'-')}`;
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${utEsc(titulo)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;padding:12px;font-family:Inter,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar{text-align:center;margin-bottom:12px}.bar button{background:#416096;color:#fff;border:0;border-radius:40px;padding:10px 22px;font-size:15px;cursor:pointer}
+  #ut-mandar-hoja>div{break-inside:avoid}@media print{.bar{display:none}body{padding:0}}</style></head><body>
+  <div class="bar"><button onclick="window.print()">Guardar como PDF</button></div>${hoja}
+  <script>window.addEventListener('load',()=>{setTimeout(()=>window.print(),400);});<\/script></body></html>`;
+  const w=window.open('','_blank');
+  if(!w){ showToast('El navegador bloqueó la ventana. Permití ventanas emergentes o usá "Copiar texto".'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  utMandarRegistrar();
 }
 function utMandarCopiarTexto(){
   const t=utMandarTexto(utMandarTaller);

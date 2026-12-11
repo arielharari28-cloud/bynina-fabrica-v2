@@ -15414,6 +15414,8 @@ function pqPaseAAdela(secId,itemId,clave){
 // o menos a los que les falta cargar avíos (ninguno, o alguno sin cantidad o sin precio). Si el corte
 // no lleva avíos, Peque lo marca "No lleva" (lleva_avios=false) y sale de la lista.
 let pqAvMarca='todas';
+const PQ_AV_DESDE=new Date(2026,10,1).getTime();
+let pqAvVista='falta', pqAvRevisar=false, pqAvEdit=null;
 const PQ_AV_SECS_TALLER=['sFIN','s6',SEC_ESTAMPADO_TALLER,SEC_TALLER_TERMINACION];
 function pqAviosSinCargar(){
   const out=[], hoy=Date.now(), LIM=15*86400000;
@@ -15425,7 +15427,8 @@ function pqAviosSinCargar(){
     if(!enTaller&&!fin) return;
     Object.entries(sec.items||{}).forEach(([itemId,item])=>{
       if(!item||!item.numero_corte||item.es_complemento||item.lleva_avios===false) return;
-      if(fin){ const tf=item.fecha_entregado_revision||0; if(!tf||hoy-tf>LIM) return; }
+      // Dic 2026: lo que falta queda hasta resolverse (antes salía a los 15 días de finalizado). Desde el 1/11/2026.
+      if(fin){ const tc=fechaCorteTs(item)||item.fecha_entregado_revision||0; if(!tc||tc<PQ_AV_DESDE) return; }
       // Avíos del ítem + los del Costeo para ese artículo (el precio puede salir de la compra del corte).
       const ck=corteKeyFrom(item.numero_corte);
       let lista=Object.values(item.avios||{}).filter(a=>a&&String(a.nombre||'').trim()).map(a=>({nombre:a.nombre,cant:numAr2(a.cantidad),precio:numAr2(a.precio)}));
@@ -15463,6 +15466,93 @@ function pqAvNoLleva(secId,itemId){
   db.ref(`fabrica_v5/sections/${secId}/items/${itemId}/lleva_avios`).set(false);
   logActivity('Lleva avíos: No',`${it.code||''} (desde Avíos sin cargar)`);
   showToast('Marcado: no lleva avíos');
+}
+// ---- Avíos · Ver todos (dic 2026) ----
+// Todos los cortes ya cortados de los últimos 30 días con cada avío: cantidad, precio y de dónde sale
+// (Costeo, compra del corte o tarjeta). Rojo = falta, amarillo = no coincide tarjeta vs Costeo o compra vs Costeo.
+const PQ_AV_TODOS_SECS=['s3b','s4','s5','sLT','s6','sFIN',SEC_ESTAMPADO_TALLER,SEC_TALLER_TERMINACION];
+function pqAvFmt(n,dec,sinMiles){ return (+n||0).toLocaleString('es-AR',{minimumFractionDigits:dec,maximumFractionDigits:dec,useGrouping:!sinMiles}); }
+function pqAviosTodos(){
+  const out=[], desde=(()=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-30); return d.getTime(); })();
+  Object.entries(sectionsData||{}).forEach(([secId,sec])=>{
+    if(!sec) return;
+    const fin=CORTES_EST_FINAL.includes(sec.tipo);
+    if(!fin&&!PQ_AV_TODOS_SECS.includes(secId)) return;
+    Object.entries(sec.items||{}).forEach(([itemId,item])=>{
+      if(!item||!item.numero_corte||item.es_complemento) return;
+      const ts=fechaCorteTs(item)||0; if(!ts||ts<desde) return;
+      const ck=corteKeyFrom(item.numero_corte), e=ck&&costeosData?costeosData[ck]:null;
+      const avs={};
+      Object.entries(item.avios||{}).forEach(([aid,a])=>{ const n=costeoNormTxt(a&&a.nombre); if(!n) return;
+        avs[n]={nombre:a.nombre,aid,itCant:numAr2(a.cantidad),itPrecio:numAr2(a.precio),proveedor:a.proveedor||''}; });
+      if(e&&Array.isArray(e.avios)) e.avios.forEach((a,ix)=>{ if(!a) return; const n=costeoNormTxt(a.nombre); if(!n) return;
+        if(a.articulo&&item.code&&a.articulo!==item.code&&(e.articulos||[]).length>1) return;
+        const v=avs[n]||(avs[n]={nombre:a.nombre,proveedor:a.proveedor||''}); v.coIx=ix; v.coCant=numAr2(a.cantidad); v.coPrecio=numAr2(a.precio); });
+      const lista=Object.values(avs).map(v=>{
+        let compra=null; try{ if(e) compra=costeoCompraAvio(e,{nombre:v.nombre,articulo:item.code},item.code); }catch(err){}
+        const precio=v.coPrecio||(compra&&compra.unit)||v.itPrecio||0;
+        const cant=v.coCant||v.itCant||0;
+        const origen=v.coPrecio?'Costeo':(compra&&compra.unit)?`Compra${compra.por?' · '+(USER_DISPLAY[compra.por]||compra.por):''}${compra.fecha?' · '+compra.fecha:''}`:v.itPrecio?'Tarjeta':'';
+        const avisos=[];
+        if(v.coIx!=null&&v.itCant&&v.coCant&&Math.abs(v.itCant-v.coCant)>0.001) avisos.push(`Cantidad: tarjeta ${pqAvFmt(v.itCant,2)} · Costeo ${pqAvFmt(v.coCant,2)}`);
+        if(v.aid&&!v.itCant&&v.coCant) avisos.push(`Sin cantidad en la tarjeta · Costeo ${pqAvFmt(v.coCant,2)}`);
+        if(compra&&compra.unit&&v.coPrecio&&Math.abs(compra.unit-v.coPrecio)>v.coPrecio*0.02) avisos.push(`Compra $${pqAvFmt(compra.unit,2)} · Costeo $${pqAvFmt(v.coPrecio,2)}`);
+        const faltas=[!cant?'Falta cantidad':'',!precio?'Falta precio':''].filter(Boolean);
+        return {...v,compra,precio,cant,origen,avisos,faltas,estado:faltas.length?'falta':avisos.length?'revisar':'ok'};
+      });
+      const estado=(!lista.length&&item.lleva_avios!==false)||lista.some(x=>x.estado==='falta')?'falta':lista.some(x=>x.estado==='revisar')?'revisar':'ok';
+      let etapa; if(fin) etapa=String(sec.title||'Finalizado').split(' - ')[0].replace(/^✅\s*/,''); else { try{ etapa=(cortesTabEstado(secId,sec,item)||{}).label; }catch(err){} }
+      out.push({secId,itemId,item,ck,lista,noLleva:item.lleva_avios===false&&!lista.length,estado,etapa:etapa||sec.title||'',ts,ms:esMinisur(item)});
+    });
+  });
+  const ord={falta:0,revisar:1,ok:2};
+  return out.sort((a,b)=>(ord[a.noLleva?'ok':a.estado]-ord[b.noLleva?'ok':b.estado])||((a.ts||0)-(b.ts||0)));
+}
+function pqAvSetVista(v){ pqAvVista=v; pqAvEdit=null; renderTableroPeque(); }
+function pqAvToggleRevisar(){ pqAvRevisar=!pqAvRevisar; renderTableroPeque(); }
+function pqAvEditar(key){ pqAvEdit=pqAvEdit===key?null:key; renderTableroPeque(); }
+function pqAvLleva(secId,itemId){
+  const it=sectionsData[secId]&&sectionsData[secId].items&&sectionsData[secId].items[itemId]; if(!it) return;
+  db.ref(`fabrica_v5/sections/${secId}/items/${itemId}/lleva_avios`).set(true);
+  logActivity('Lleva avíos: Sí',`${it.code||''} (desde Avíos · ver todos)`);
+  showToast('Marcado: lleva avíos — cargalos en la tarjeta');
+}
+function pqAvGuardar(key){
+  const row=document.querySelector(`[data-pqav="${key}"]`); if(!row) return;
+  const [secId,itemId,n]=key.split('|');
+  const x=pqAviosTodos().find(r=>r.secId===secId&&r.itemId===itemId); if(!x) return;
+  const v=x.lista.find(a=>costeoNormTxt(a.nombre)===n); if(!v) return;
+  const cant=numAr2(row.querySelector('.pqav-cant').value), precio=numAr2(row.querySelector('.pqav-precio').value);
+  if(!(cant>0)||!(precio>0)){ showToast('Completá cantidad y precio'); return; }
+  const upd={cantidad:String(cant),precio:String(precio)};
+  if(v.aid) db.ref(`fabrica_v5/sections/${secId}/items/${itemId}/avios/${v.aid}`).update(upd);
+  if(v.coIx!=null&&x.ck) db.ref(`fabrica_v5/costeos/${x.ck}/avios/${v.coIx}`).update(upd);
+  logActivity('Corrigió avío',`${x.item.code||''} · ${v.nombre}: ${cant} x $${precio}`);
+  pqAvEdit=null; showToast('Avío corregido'); setTimeout(renderTableroPeque,300);
+}
+function pqAvTodosHtml(lista,nombreArt,foto){
+  const e=etEsc;
+  const tag=(t,c)=>{ const m={ok:['#EAF3DE','#27500A'],revisar:['#FAEEDA','#633806'],falta:['#FCEBEB','#791F1F'],gris:['#EFEFEF','#444']}[c]; return `<span class="pq-pill" style="background:${m[0]};color:${m[1]};white-space:normal">${e(t)}</span>`; };
+  if(!lista.length) return '<div class="pq-vacio">No hay cortes para mostrar.</div>';
+  return lista.map(x=>{
+    const bg=x.estado==='falta'?'#FFF6F6':x.estado==='revisar'?'#FFFBF3':'';
+    const cab=`<div class="pq-f pq-click" style="border-bottom:0;padding-bottom:2px" onclick="openEditModal('${x.secId}','${x.itemId}')">${foto(x.item)}<div class="pq-b"><div class="pq-art">${nombreArt(x.item)}${x.ms?' <span style="font-size:11px;color:#9B5C6B">Mini Sur</span>':''}</div><div class="pq-sub">Cortado ${e(new Date(x.ts).toLocaleDateString('es-AR',{day:'numeric',month:'numeric'}))} · ${e(x.etapa)}</div></div></div>`;
+    let cuerpo;
+    if(!x.lista.length) cuerpo=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 8px">${x.item.lleva_avios===false?tag('No lleva avíos','gris'):tag('Sin avíos cargados','falta')}${x.item.lleva_avios===false?`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="pqAvLleva('${x.secId}','${x.itemId}')">Lleva</button>`:`<button class="btn-sm" style="border-radius:40px" onclick="pqAvNoLleva('${x.secId}','${x.itemId}')">No lleva</button>`}</div>`;
+    else cuerpo=x.lista.map(v=>{
+      const key=`${x.secId}|${x.itemId}|${costeoNormTxt(v.nombre)}`;
+      const notas=v.faltas.map(t=>tag(t,'falta')).concat(v.avisos.map(t=>tag(t,'revisar'))).concat(!v.faltas.length&&!v.avisos.length&&v.origen?[tag(v.origen,'ok')]:[]).join(' ');
+      if(pqAvEdit===key) return `<div data-pqav="${e(key)}" style="padding:6px 0;border-top:0.5px solid var(--border)"><div style="font-size:13px">${e(v.nombre)}${v.proveedor?` <span class="pq-sub">· ${e(v.proveedor)}</span>`:''}</div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><input class="pqav-cant" inputmode="decimal" value="${v.cant?pqAvFmt(v.cant,2,true):''}" style="width:70px" placeholder="cant."> <span class="pq-sub">x prenda × $</span><input class="pqav-precio" inputmode="decimal" value="${v.precio?pqAvFmt(v.precio,2,true):''}" style="width:90px" placeholder="precio">
+        <button class="btn-sm" style="border-radius:40px;background:#416096;color:#fff;border-color:#416096" onclick="pqAvGuardar('${e(key)}')">Guardar</button><button class="btn-sm" style="border-radius:40px" onclick="pqAvEditar('${e(key)}')">Cancelar</button></div>
+        <div class="pq-sub" style="margin-top:4px">Se guarda en la tarjeta del corte y en el Costeo.</div></div>`;
+      return `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-top:0.5px solid var(--border)">
+        <div><div style="font-size:13px">${e(v.nombre)}${v.proveedor?` <span class="pq-sub">· ${e(v.proveedor)}</span>`:''}</div><div style="margin-top:3px">${notas}</div></div>
+        <div class="pq-sub" style="white-space:nowrap">${v.cant?pqAvFmt(v.cant,2)+' /pr':'—'}</div>
+        <div style="text-align:right;white-space:nowrap">${v.estado==='ok'?`<b style="font-weight:500">$${pqAvFmt(v.precio,2)}</b>`:`<button class="btn-sm" style="border-radius:40px;border-color:#416096;color:#416096" onclick="pqAvEditar('${e(key)}')">Corregir</button>`}</div></div>`;
+    }).join('');
+    return `<div style="background:${bg};border-bottom:0.5px solid var(--border);padding:0 10px">${cab}<div style="padding-left:2px">${cuerpo}</div></div>`;
+  }).join('');
 }
 function pqMejoras(){
   const list=[];
@@ -16066,6 +16156,8 @@ function renderTableroPeque(){
   const mejoras=pqMejoras();
   const avSC=pqAviosSinCargar();
   const avVis=avSC.filter(x=>pqAvMarca==='todas'||(pqAvMarca==='mini'?x.ms:!x.ms));
+  let avTodos=[]; try{ avTodos=pqAviosTodos(); }catch(err){ console.error('pqAviosTodos',err); }
+  const avTodosVis=avTodos.filter(x=>(pqAvMarca==='todas'||(pqAvMarca==='mini'?x.ms:!x.ms))&&(!pqAvRevisar||(x.estado==='revisar'&&!x.noLleva)));
   const sinPedir=avios.filter(x=>/sin pedir/.test(x.texto)).length, sinPrecio=avios.length-sinPedir;
   const grupos=[
     {k:'ccdef',t:'Complemento / collareta',sub:'Cortes que todavía no dicen si llevan complemento o collareta',l:ccPendientesPeque()},
@@ -16101,9 +16193,12 @@ function renderTableroPeque(){
         ${m.fotos.length?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${m.fotos.slice(0,4).map(u=>`<img src="${e(u)}" loading="lazy" style="width:34px;height:34px;border-radius:6px;object-fit:cover;cursor:zoom-in" onclick="event.stopPropagation();openPhotoModal('${e(u)}')">`).join('')}</div>`:''}
         <div class="pq-meta"><span class="pq-pill" style="background:var(--warn-bg);color:var(--warn-text)">Mejora${m.item.mejora_tipo?' · '+e(m.item.mejora_tipo):''}</span><span class="pq-sub">${por?e(por)+' · ':''}${e(pqCuando(m.ts))}</span>${m.fotos.length?'':'<span class="pq-pill" style="background:var(--danger-bg);color:var(--danger)">sin foto</span>'}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button class="btn-sm" style="border-color:var(--green-text);color:var(--green-text)" onclick="event.stopPropagation();pqResolverMejora('${m.secId}','${m.itemId}')">✓ Resuelta</button><button class="btn-sm">Abrir</button></div></div>`; }).join(''):'<div class="pq-vacio">No hay mejoras sin resolver.</div>'}</div>
-    <div class="pq-lab">Avíos sin cargar ${avSC.length?`<span class="pq-n pq-n-a">${avSC.length}</span>`:''}<span class="pq-sub" style="font-weight:400">En talleres o finalizados hace 15 días o menos</span></div>
-    <div style="display:flex;gap:6px;margin:-2px 0 8px">${[['todas','Todas'],['nina','By Nina'],['mini','Mini Sur']].map(([k,t])=>`<button class="btn-sm" style="border-radius:40px;${pqAvMarca===k?'background:#416096;color:#fff;border-color:#416096':'border-color:#416096;color:#416096'}" onclick="pqAvSetMarca('${k}')">${t}</button>`).join('')}</div>
-    <div class="pq-card">${avVis.length?avVis.map(x=>{ const d=x.ts?Math.max(0,Math.floor((Date.now()-x.ts)/86400000)):null;
+    <div class="pq-lab">${pqAvVista==='todos'?'Avíos de los cortes':'Avíos sin cargar'} ${pqAvVista!=='todos'&&avSC.length?`<span class="pq-n pq-n-a">${avSC.length}</span>`:''}<span class="pq-sub" style="font-weight:400">${pqAvVista==='todos'?'Cortes de los últimos 30 días':'En talleres o finalizados (cortados desde el 1/11) hasta que se carguen'}</span></div>
+    ${(()=>{ const pb=(on,t,fn)=>`<button class="btn-sm" style="border-radius:40px;${on?'background:#416096;color:#fff;border-color:#416096':'border-color:#416096;color:#416096'}" onclick="${fn}">${t}</button>`;
+      return `<div style="display:flex;gap:6px;margin:-2px 0 6px;flex-wrap:wrap">${pb(pqAvVista!=='todos',`Solo lo que falta (${avSC.length})`,"pqAvSetVista('falta')")}${pb(pqAvVista==='todos',`Ver todos · 30 días (${avTodos.length})`,"pqAvSetVista('todos')")}</div>
+      <div style="display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap">${[['todas','Todas'],['nina','By Nina'],['mini','Mini Sur']].map(([k,t])=>pb(pqAvMarca===k,t,`pqAvSetMarca('${k}')`)).join('')}${pqAvVista==='todos'?pb(pqAvRevisar,`Revisar (${avTodos.filter(x=>x.estado==='revisar'&&!x.noLleva).length})`,'pqAvToggleRevisar()'):''}</div>`; })()}
+    ${pqAvVista==='todos'?`<div class="pq-card" style="padding:0">${pqAvTodosHtml(avTodosVis,nombreArt,foto)}</div>`:''}
+    <div class="pq-card" style="${pqAvVista==='todos'?'display:none':''}">${avVis.length?avVis.map(x=>{ const d=x.ts?Math.max(0,Math.floor((Date.now()-x.ts)/86400000)):null;
       return `<div class="pq-f pq-click" onclick="openEditModal('${x.secId}','${x.itemId}')">${foto(x.item)}
       <div class="pq-b"><div class="pq-art">${nombreArt(x.item)}</div>
         <div class="pq-meta"><span class="pq-pill" style="background:var(--danger-bg);color:var(--danger);white-space:normal">${e(x.falta)}</span><span class="pq-pill" style="background:#E6F1FB;color:#0C447C">${e(x.etapa)}</span>${d!==null?`<span class="pq-sub">cortado hace ${d} día${d!==1?'s':''}</span>`:''}</div></div>

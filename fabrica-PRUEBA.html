@@ -20554,7 +20554,8 @@ function costeoArtCalc(e,i,mapa){
       if(r.costoCmp){
         r.total+=r.costoCmp;
         r.costoU=r.total/r.piezas;
-        r.precios=r.precios.map(p=>({...p,margen:(p.p&&r.costoU)?(p.p-r.costoU)/p.p*100:null}));
+        r.costoUVenta=(r.total-(r.costoMerma||0))/r.piezas;
+        r.precios=r.precios.map(p=>({...p,margen:(p.p&&r.costoUVenta)?(p.p-r.costoUVenta)/p.p*100:null}));
       }
     }
   }catch(err){ console.error('costeo complemento',err); }
@@ -20622,6 +20623,14 @@ function costeoArtCalcPropio(e,i,mapa){
   }
   const precioKg=costeoPrecio(e).kg;
   const costoTela=kg*precioKg;
+  // Merma / faltante de rollos (dic 2026): kilos que faltaban en los rollos al arrancar este corte
+  // (lo que la app creía que les quedaba − lo que pesó el cortador). Va al costo real del corte,
+  // pero NO al consumo por prenda ni al costo para precio de venta. Se reparte como la tela.
+  const mermaDet=[]; let mermaCorte=0;
+  Object.values(e.rollos||{}).forEach(r=>{ const m=numAr2(r&&r.merma); if(m>0){ mermaCorte+=m; mermaDet.push({color:r.color||'',codigo:r.codigo||'',kg:m}); } });
+  mermaCorte=Math.min(mermaCorte,kgCorte);
+  const kgMerma=kgCorte>0?Math.min(kg,mermaCorte*kg/kgCorte):0;
+  const costoMerma=kgMerma*precioKg;
   // Avíos: cantidad = consumo por prenda, precio = por unidad (metro, botón…).
   // Cada artículo lleva los suyos; los que no tienen artículo asignado los llevan todos.
   const avios=[];
@@ -20656,13 +20665,14 @@ function costeoArtCalcPropio(e,i,mapa){
   const costoCol=col?col.costo:0;
   const total=costoTela+costoCol+costoAvios+costoOtros;
   const costoU=piezas?total/piezas:0;
+  const costoUVenta=piezas?(total-costoMerma)/piezas:0;
   const precios=['precio_lista_local','precio_tn_minorista','precio_tn_mayorista'].map(campo=>{
     const p=costeoPrecioArt(e,a,campo);
-    return {campo,p,margen:(p&&costoU)?(p-costoU)/p*100:null};
+    return {campo,p,margen:(p&&costoUVenta)?(p-costoUVenta)/p*100:null};
   });
   const finalizadoTs=fab&&fab.estado.key==='finalizado'?(fab.item.fecha_entregado_revision||null):null;
   return {a,code,fab,piezas,piezasTot,piezasManual:parseInt(a.piezas,10)>0,kg,kgManual,kgCorte,kgCarg,kgSob,precioKg,costoTela,col,costoCol,
-    avios,costoAvios,otros,costoOtros,total,costoU,precios,hayCosto:!!(precioKg&&piezas),consumoU:piezas?kg/piezas:0,finalizadoTs};
+    avios,costoAvios,otros,costoOtros,total,costoU,costoUVenta,kgMerma,costoMerma,mermaCorte,mermaDet,precios,hayCosto:!!(precioKg&&piezas),consumoU:piezas?(kg-kgMerma)/piezas:0,finalizadoTs};
 }
 // Etapa del artículo para la lista de Costeo (si ya salió de fábrica, se busca en Logística).
 function costeoEtapaArt(e,r){
@@ -21137,11 +21147,14 @@ function renderCosteoDetail(){
     if(!abierto){
       const m=r.precios[0];
       return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:8px">${cabeza}
-        <div style="font-size:12px;color:var(--text2);margin-top:4px">Tela ${costeoKg(r.kg,1)} kg${r.col?' · collareta '+costeoKg(r.col.cant,1)+' '+(r.col.unidad==='m'?'m':'kg'):''} · avíos ${r.avios.length} · taller ${costeoPesos(r.otros.find(o=>o.c.key==='costo_taller')?.unit)}${(r.cmps||[]).map(c=>' · incl. '+costeoEsc(c.numero)+' '+costeoPesos(r.piezas?c.monto/r.piezas:0)).join('')}${r.cmpDe?' · sumado al '+costeoEsc(r.cmpDe):''}${!r.cmpDe&&m.margen!=null?' · margen lista local '+Math.round(m.margen)+'%':''}</div></div>`+lisosHtml(a);
+        <div style="font-size:12px;color:var(--text2);margin-top:4px">Tela ${costeoKg(r.kg-(r.kgMerma||0),1)} kg${r.kgMerma>0?' · merma '+costeoKg(r.kgMerma,1)+' kg':''}${r.col?' · collareta '+costeoKg(r.col.cant,1)+' '+(r.col.unidad==='m'?'m':'kg'):''} · avíos ${r.avios.length} · taller ${costeoPesos(r.otros.find(o=>o.c.key==='costo_taller')?.unit)}${(r.cmps||[]).map(c=>' · incl. '+costeoEsc(c.numero)+' '+costeoPesos(r.piezas?c.monto/r.piezas:0)).join('')}${r.cmpDe?' · sumado al '+costeoEsc(r.cmpDe):''}${!r.cmpDe&&m.margen!=null?' · margen lista local '+Math.round(m.margen)+'%':''}</div></div>`+lisosHtml(a);
     }
     const piezasIn=canEdit?inp(r.piezasManual?a.piezas:'',`setCosteoArtCampo('${key}',${i},'piezas',this.value)`,70,String(r.piezas||0)):`<b>${r.piezas}</b>`;
     const kgIn=canEdit?inp(r.kgManual?a.kg:'',`setCosteoArtCampo('${key}',${i},'kg',this.value)`,70,costeoKg(r.kg,1).replace(/\./g,'').replace(',','.')):`<b>${costeoKg(r.kg,1)}</b>`;
-    const telaFila=fila(`Kilos del artículo ${r.kgManual?tag('a mano','var(--warn-bg)','var(--warn-text)'):tag(arts.length>1?'proporcional':'todo el corte')}`,
+    const telaFila=r.kgMerma>0?(fila(`Tela usada en el corte ${r.kgManual?tag('a mano','var(--warn-bg)','var(--warn-text)'):tag(arts.length>1?'proporcional':'todo el corte')}<div style="font-size:11px;color:var(--text3)">${costeoKg(r.kg-r.kgMerma,2)} kg · ${costeoKg(r.consumoU,3)} kg por prenda${r.kgCorte&&rollos.some(([,x])=>numAr2(x.colKg))?' (incl. collareta)':''}</div>`,
+        `${costeoKg(r.kg-r.kgMerma,2)} kg × ${r.precioKg?costeoPesos(r.precioKg):'—'}`, r.piezas&&r.precioKg?costeoPesos((r.costoTela-r.costoMerma)/r.piezas)+' /u':'—')
+      +`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin:2px -8px;background:#fbf3f5;border-radius:6px;border-bottom:1px dashed var(--border)"><span style="color:#9B5C6B;flex:1;min-width:0">Merma · faltante de rollos ${tag('no va al precio de venta','#f3e3e7','#7a3e4d')}<div style="font-size:11px;color:var(--text3)">${r.mermaDet.map(m=>costeoEsc(m.color)+' '+costeoKg(m.kg,2)).join(' · ')}</div></span><span style="white-space:nowrap">${costeoKg(r.kgMerma,2)} kg × ${r.precioKg?costeoPesos(r.precioKg):'—'}</span><b style="min-width:90px;text-align:right;white-space:nowrap;color:#9B5C6B">${r.piezas&&r.precioKg?costeoPesos(r.costoMerma/r.piezas)+' /u':'—'}</b></div>`)
+      :fila(`Kilos del artículo ${r.kgManual?tag('a mano','var(--warn-bg)','var(--warn-text)'):tag(arts.length>1?'proporcional':'todo el corte')}`,
       `${kgIn} kg × ${r.precioKg?costeoPesos(r.precioKg):'—'}`, r.piezas&&r.precioKg?costeoPesos(r.costoTela/r.piezas)+' /u':'—');
     const colFila=r.col?(()=>{ const c=r.col, un=c.unidad==='m'?'m':'kg';
       const pIn=canEdit?inp(c.manual?a.col_precio_kg:'',`setCosteoArtCampo('${key}',${i},'col_precio_kg',this.value)`,80,c.precio&&!c.manual?String(Math.round(c.precio*100)/100):'0','title="Precio x '+un+' de la tela de la collareta. Vacío = última compra."'):(c.precio?costeoPesos(c.precio):'—');
@@ -21179,6 +21192,9 @@ function renderCosteoDetail(){
       ${sec('Avíos')}${aviosHtml}
       ${sec('Taller y otros gastos (por prenda)')}${otrosHtml}
       ${(r.cmps||[]).length?sec('Complemento')+r.cmps.map(c=>fila(`<span style="cursor:pointer;border-bottom:1px dashed var(--text3)" onclick="event.stopPropagation();openCosteoDetail('${c.key}')">Corte ${costeoEsc(c.numero)}</span> (tela + avíos)${c.pendiente?tag('falta costo','var(--warn-bg)','var(--warn-text)'):''}`,'',r.piezas?costeoPesos(c.monto/r.piezas)+' /u':'—')).join(''):''}
+      ${r.kgMerma>0&&r.piezas&&r.precioKg?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <div style="background:var(--surface2);border-radius:8px;padding:8px 12px"><div style="font-size:11px;color:var(--text2)">Costo para precio de venta (sin merma)</div><div style="font-size:17px;font-weight:700">${costeoPesos(r.costoUVenta)} /u</div></div>
+        <div style="background:var(--surface2);border-radius:8px;padding:8px 12px"><div style="font-size:11px;color:var(--text2)">Costo real del corte (con merma)</div><div style="font-size:17px;font-weight:700;color:#9B5C6B">${costeoPesos(r.costoU)} /u</div></div></div>`:''}
       ${r.cmpDe?`<div style="font-size:12px;color:var(--text2);margin-top:8px;background:var(--surface2);border-radius:8px;padding:6px 10px">Es un complemento: su costo de tela y avíos se suma al corte ${costeoEsc(r.cmpDe)}. No se vende como prenda aparte.</div>`:preciosHtml}
       ${costoConfirmadoCheckboxHtml(lv?lv[0]:null,lv?lv[1].costo_confirmado:false)}
     </div>`+lisosHtml(a);
@@ -21193,7 +21209,7 @@ function renderCosteoDetail(){
     ${fichas}
     <div style="margin:12px 0">
       <div style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Notas</div>
-      <div style="font-size:12px;color:${e.notas?'var(--text)':'var(--text3)'}">${e.notas?costeoEsc(e.notas):'Sin notas'}</div>
+      <div style="font-size:14px;line-height:1.5;color:${e.notas?'var(--text)':'var(--text3)'}">${e.notas?costeoEsc(e.notas):'Sin notas'}</div>
       ${canEdit?`<button class="btn-sm" style="margin-top:4px" onclick="editCosteoNotas('${key}')">✏️ Editar nota</button>`:''}
     </div>
     ${canEdit?`<button class="btn-danger" onclick="deleteCosteo('${key}')">Eliminar del tablero de Costeo</button>`:''}`;

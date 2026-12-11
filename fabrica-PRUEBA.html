@@ -8684,7 +8684,7 @@ function buildItemBase(secId,itemId,item,sec,idx,total){
     ${orderHtml}
     ${checkHtml}
     <div class="item-with-photo" style="flex:2;min-width:280px">
-      ${buildPhotoHtml(secId,itemId,item,canEdit||noeliaEnTizada)}
+      ${buildPhotoHtml(secId,itemId,item,canEdit||noeliaEnTizada||esNoeliaReal())}
       <div class="item-body">
         ${POST_S3_SECS.includes(secId)
           ? (()=>{
@@ -8707,7 +8707,7 @@ function buildItemBase(secId,itemId,item,sec,idx,total){
           })()):''}`}
         ${prioridadHtml}
         ${item.code?buildCodeHtml(secId,itemId,item,canEdit||noeliaEnTizada):''}
-        ${buildNameHtml(secId,itemId,item,canEdit||noeliaEnTizada,true)}
+        ${buildNameHtml(secId,itemId,item,canEdit||noeliaEnTizada||esNoeliaReal(),true)}
         ${!item.code?buildCodeHtml(secId,itemId,item,canEdit||noeliaEnTizada):''}
         ${(POST_S3_SECS.includes(secId)&&item.numero_corte)?`<div style="display:flex;align-items:center;gap:6px;margin:2px 0 6px">
             <div style="display:inline-block;background:var(--accent);color:#fff;font-weight:700;font-size:13px;border-radius:8px;padding:4px 10px;letter-spacing:.2px">✂️ Corte N° ${item.numero_corte}</div>
@@ -14571,7 +14571,7 @@ function fichaMuestraHtml(secId,itemId,item,sec){
   const e=utEsc, tipo=sec.tipo||'', cu=currentUser, esAdm=(cu==='ariel'||cu==='stef');
   const canEdit=esAdm||cu==='peque'||(cu==='arimoron'&&secId===SEC_PEND);
   const canCheck=esAdm||cu==='peque'||cu==='emir';
-  const canEditFoto=canEdit||(cu==='noelia'&&(tipo==='revision_final'||tipo==='producto_perfecto'));
+  const canEditFoto=canEdit||esNoeliaReal(); // Noelia cambia fotos y nombres en todas las fichas (Ariel 11/12)
   const canRevisarFinal=canEdit||(cu==='noelia'&&tipo==='revision_final');
   const canStef=esAdm||esMinisurPeque(item), canPeque=(cu==='ariel'||cu==='peque');
   const canDesign=esAdm||cu==='peque', canFotoMej=canEdit||cu==='noelia';
@@ -14665,7 +14665,7 @@ function fichaMuestraHtml(secId,itemId,item,sec){
   const colorTalle=()=>fila('Color',item.color?e(item.color):vacio,ed('editColorPrompt','✏️',canCheck))+fila('Talle',item.talle?e(item.talle):vacio,ed('editTallePrompt','✏️',canCheck));
   let datos='';
   if(esPrep) datos=ffs(()=>`${item.origen_mejora?`<div style="font-size:12px;background:#fbeef1;color:#9B5C6B;border-radius:8px;padding:5px 9px;margin-bottom:6px">🔧 Viene de una mejora: ${e(item.origen_mejora)}</div>`:''}
-    ${fila('Nombre',buildNameHtml(secId,itemId,item,canStef||cu==='peque'))}
+    ${fila('Nombre',buildNameHtml(secId,itemId,item,canStef||cu==='peque'||esNoeliaReal()))}
     ${buildTipoDesarrolloHtml(secId,itemId,item,canStef)}
     ${item.base_aprobada?buildBaseTizadaHtml(secId,itemId,item,canPeque):((item.name&&item.name.trim())?buildBaseTizadaHtml(secId,itemId,item,canPeque||canStef,'nd'):'')}
     <div style="display:flex;gap:10px;align-items:flex-start;margin:6px 0">${item.foto_tela?`<img src="${item.foto_tela}" onclick="openPhotoModal('${item.foto_tela}')" style="width:44px;height:44px;object-fit:cover;border-radius:8px;cursor:zoom-in">`:''}${canStef?`<button class="btn-sm" onclick="event.stopPropagation();triggerFotoTelaUpload('${secId}','${itemId}')">🧵 ${item.foto_tela?'Cambiar':'Foto de'} tela</button>`:''}</div>
@@ -14678,7 +14678,7 @@ function fichaMuestraHtml(secId,itemId,item,sec){
     ${fila('Cargado en Ninox',chk(!!item.en_ninox,`toggleNinox('${secId}','${itemId}')`,item.en_ninox?'Sí':'Marcar',canPeque||usuarioLogueado==='noelia'))}
     ${procesoInfoHtml(item,secId,itemId)}`);
   else datos=ffs(()=>`${fila('Código',canEdit?buildCodeHtml(secId,itemId,item,true):(item.code?`<b>${e(item.code)}</b>`:'—'))}
-    ${fila('Nombre',buildNameHtml(secId,itemId,item,canEdit))}
+    ${fila('Nombre',buildNameHtml(secId,itemId,item,canEdit||esNoeliaReal()))}
     ${item.numero_corte?fila('N° de corte',`<b style="color:#416096">${e(item.numero_corte)}</b>`):''}
     ${tipo==='muestra_pend'?fila('Tela',item.tela_nombre?`<b>${e(item.tela_nombre)}</b>${item.tela_proveedor?` <small style="color:var(--text3)">· ${e(item.tela_proveedor)}</small>`:''}`:vacio,ed('editTelaPendPrompt',item.tela_nombre?'✏️':'+ Tela',canCheck)):buildTelaBaseLineHtml(item)}
     ${(tipo==='muestra_molderia'&&(item.base_ref_id||item.base_ref_manual))?buildBaseTizadaHtml(secId,itemId,item,false,'nd'):''}
@@ -14784,7 +14784,7 @@ function fichaMuestraHtml(secId,itemId,item,sec){
   const chip=(t,st)=>`<span style="font-size:11px;padding:2px 9px;border-radius:40px;${st||'border:1px solid var(--border);color:var(--text2)'}">${t}</span>`;
   const sub=[item.numero_corte?'Corte N° '+e(item.numero_corte):'',item.marca,item.tela_nombre,item.color||item.color_muestra,item.talle,item.modelista&&MUESTRA.includes(tipo)?'Moldería: '+item.modelista:''].filter(Boolean).map(x=>String(x).startsWith('Corte N°')?x:e(x)).join(' · ');
   const barra=pasos.length?`<div style="display:flex;margin:14px 0 4px">${pasos.map((l,i)=>{ const hecho=i<actual, act=i===actual; return `<div style="flex:1;text-align:center;min-width:0"><div style="height:4px;border-radius:4px;background:${hecho?'#416096':act?'#9B5C6B':'#e5e5e5'}"></div><div style="margin-top:5px;font-size:13px;${act?'color:#9B5C6B;font-weight:700':hecho?'color:#416096':'color:#999'}">${l}</div></div>`; }).join('<div style="width:6px"></div>')}</div>`:'';
-  const puedeFoto=esPrep?canStef:canEditFoto;
+  const puedeFoto=esPrep?(canStef||esNoeliaReal()):canEditFoto;
   const foto=`<div style="position:relative;width:64px;height:64px">${item.foto?`<img src="${item.foto}" loading="lazy" title="Ver foto grande" onclick="event.stopPropagation();openPhotoModal('${item.foto}')" style="width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:zoom-in">`:`<div style="width:64px;height:64px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:20px;${puedeFoto?'cursor:pointer':''}" ${puedeFoto?`onclick="event.stopPropagation();triggerPhotoUpload('${secId}','${itemId}')" title="Agregar foto"`:''}>${puedeFoto?'📷':''}</div>`}${item.foto&&puedeFoto?`<button title="Cambiar foto" onclick="event.stopPropagation();triggerPhotoUpload('${secId}','${itemId}')" style="position:absolute;right:-6px;bottom:-6px;border:1px solid var(--border);background:#fff;border-radius:40px;font-size:11px;padding:2px 5px;cursor:pointer">✏️</button>`:''}</div>`;
   return `<div class="item${tipo==='mejora'&&item.mejora_resuelta?' done':''}" id="item-${secId}-${itemId}" data-item="${itemId}" style="display:block;border:1px solid var(--border);border-radius:14px;padding:14px;margin:8px 0;background:#fff" onclick="event.stopPropagation()">
     <div style="display:flex;gap:12px;align-items:flex-start">

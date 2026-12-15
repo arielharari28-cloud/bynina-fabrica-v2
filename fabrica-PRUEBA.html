@@ -6243,7 +6243,7 @@ function diasEntreTs(a,b){
 function faltantesNoeliaTizada(item){
   const vacio=v=>!(v&&String(v).trim());
   return [vacio(item.code)?'Código':null,vacio(item.name)?'Nombre':null,vacio(item.marca)?'Marca':null,
-    vacio(item.tela)?'Tela':null,vacio(item.proveedor)?'Proveedor':null,!item.en_ninox?'Ninox':null].filter(Boolean);
+    vacio(item.tela)?'Tela':null,vacio(item.proveedor)?'Proveedor':null,(!item.en_ninox&&!item.es_complemento)?'Ninox':null].filter(Boolean); // el complemento (cuello, puño) no es una prenda: no va a Ninox
 }
 function stefCompletoNuevoDesarrollo(item){
   return !!(item.name&&item.name.trim())&&!!(item.tela_nombre&&item.tela_nombre.trim())&&!!(item.tela_proveedor&&item.tela_proveedor.trim())&&!!item.marca&&!!item.categoria&&!!item.temporada&&!!item.color_muestra&&!!item.ref_link&&!!item.fecha_objetivo_recibir;
@@ -14417,7 +14417,7 @@ function fichaCorteResumenHtml(secId,itemId,item,sec,completa){
   if(!esS3){
     quien=getResponsable(sec,item,secId)||'—'; que=getProximaAccion(sec,item,secId)||'Sin pendientes';
     const tizada=(sec.title||'').trim()==='Pendiente armar tizada';
-    if(tizada){ const f=faltantesNoeliaTizada(item); acciones=f.length?btnP('Completar datos',`fichaToggleCompleta('${itemId}',true)`):btnP('▶ Pasar a cortes',`siguientePaso('${secId}','${itemId}')`); }
+    if(tizada){ const f=[...faltantesNoeliaTizada(item),...[!item.ficha_link&&'Ficha',!item.curva&&'Curva',!item.ancho&&'Ancho',!item.control_piezas_link&&'Control de piezas'].filter(Boolean)]; que=f.length?`Falta: ${f.join(', ')}`:'Todo cargado: pasar a cortes'; acciones=f.length?btnP('Completar datos',`fichaToggleCompleta('${itemId}',true)`):btnP('▶ Pasar a cortes',`siguientePaso('${secId}','${itemId}')`); }
     else if(['s4','s5'].includes(secId)&&item.pedido_sin_avio){ quien='Ariel'; que=`Autorizar sacar a taller sin avío (lo pidió ${USER_DISPLAY[item.pedido_sin_avio.por]||item.pedido_sin_avio.por||'alguien'})`; if(puedeAriel) acciones=btnP('✅ Autorizar',`autorizarSacarSinAvio('${secId}','${itemId}')`)+btnP('✕ Rechazar',`rechazarSinAvio('${secId}','${itemId}')`,true); }
     else if(['s4','s5','s6'].includes(secId)&&avPend.length){
       const [aid,a]=avPend[0];
@@ -14517,6 +14517,7 @@ function fichaCorteSeccionesHtml(secId,itemId,item,sec){
     +((pesoEf&&largoEf)?fila('Peso de capa',(numAr(pesoEf)*numAr(largoEf)).toFixed(3)):'')
     +fila('Control de piezas',item.control_piezas_link?`<a href="${e(item.control_piezas_link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:#416096">Ver ↗</a>`:'<span style="color:var(--text3)">Sin link</span>',ed('editControlPiezasLink'))
     +(secId!=='s3'&&!esTizada?fila('Fecha de corte',item.fecha_corte?e(item.fecha_corte):'<span style="color:var(--text3)">—</span>',ed('editFechaCorteItem')):'')
+    +((esTizada&&!item.es_complemento)?fila('Cargado en Ninox',item.en_ninox?'Sí ✓':'<span style="color:#9B5C6B">Sin marcar</span>',ed('toggleNinox',item.en_ninox?'Quitar':'Marcar')):'')
     +(esTizada?fila('Base ya aprobada',item.base_aprobada?'Sí ✓':'No',ed('toggleBaseAprobada',item.base_aprobada?'Quitar':'Marcar')):'')
     +(item.ficha_control_pendiente?fila('Ficha corregida: control',['ariel','noelia'].map(u=>`<button class="btn-sm" style="padding:2px 8px;${item['control_ficha_corregida_'+u]?'background:#eaf3de;color:#27500a':''}" onclick="event.stopPropagation();toggleControlFichaCorregida('${secId}','${itemId}','control_ficha_corregida_${u}')">${item['control_ficha_corregida_'+u]?'✓ ':''}${USER_DISPLAY[u]}</button>`).join(' ')):'')
     +(item.ficha_ajuste_pendiente?fila('Ficha para ajustar',`<span style="color:#9B5C6B">${e(item.ficha_ajuste_detalle||'pedido de ajuste')}</span>`,(yo2==='peque'||yo2==='ariel')?`<button class="btn-sm" style="padding:2px 8px" onclick="event.stopPropagation();marcarFichaAjustada('${secId}','${itemId}')">✓ Ya ajustada</button>`:''):'');

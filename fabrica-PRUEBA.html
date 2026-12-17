@@ -18722,7 +18722,7 @@ function logiRenderDetail(id){
   } else if(it.estado==='pendiente_dividir'){
     // Control ya cerrado: no se vuelve a mostrar "Cerrar control" (antes quedaba el mismo botón).
     const puedeReabrir=(currentUser==='emir'||currentUser==='ariel'||currentUser==='noelia'||pqMS);
-    html += `<div style="text-align:center;margin-top:10px;color:#2e7d4f;font-weight:700;font-size:13px">✅ Control cerrado${it.control_cerrado_por?` por ${utEsc(USER_DISPLAY[it.control_cerrado_por]||it.control_cerrado_por)}`:''} — queda pendiente dividir</div>` +
+    html += `<div style="text-align:center;margin-top:10px;color:#2e7d4f;font-weight:700;font-size:13px">✅ Control cerrado${it.control_cerrado_por?` por ${utEsc(USER_DISPLAY[it.control_cerrado_por]||it.control_cerrado_por)}`:''} — queda pendiente dividir${it.sin_control?' · sin control':''}</div>` +
       (puedeReabrir?`<div style="text-align:center;margin-top:8px"><button class="btn-sm" onclick="logiReabrirConteo('${id}')">🔓 Reabrir control</button></div>`:'');
   } else {
     const avisoControl = totalPorControlar>0 ? `<div style="text-align:center;font-size:12px;color:#b8860b;margin-bottom:6px">Faltan controlar ${totalPorControlar} prenda${totalPorControlar!==1?'s':''} (contadas pero sin clasificar en OK/Detalle/Fallado)</div>`
@@ -18734,11 +18734,15 @@ function logiRenderDetail(id){
     const btnGuardarPendiente = totalContado>0
       ? `<button class="btn-sm" ${puedeGuardarPendiente?'':'disabled'} onclick="logiGuardarPendienteControlar('${id}')" style="margin-right:6px">💾 Guardar y dejar pendiente controlar</button>`
       : '';
+    // Solo Ariel: lo contado pasa como OK sin controlar (ver logiContadoADividir).
+    const btnSinControl = (logiPuedeSinControl()&&totalPorControlar>0)
+      ? `<button class="logi-close-btn" style="background:#416096;border-radius:40px;margin-right:6px" title="Lo contado pasa como OK sin controlar; detalle y fallado se respetan" onclick="logiContadoADividir('${id}')">${(()=>{const s=logiSigueA(it);return s?'Contado → sigue a '+utEsc(s):logiEsMinisur(it)?'Contado → Finalizar (Mini Sur)':'Contado → a dividir';})()}</button>`
+      : '';
     const avisoFaltante = faltanteSinMotivo>0 ? `<div style="text-align:center;font-size:12px;color:#b0392f;margin-bottom:6px">⚠️ Falta escribir el motivo del faltante en ${faltanteSinMotivo} fila${faltanteSinMotivo!==1?'s':''} — es obligatorio para cerrar</div>` : '';
     const avisoCuello = faltaCmp.length ? `<div style="background:#fde8e4;color:#9a2b1c;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:12.5px;text-align:left">🔒 <b>No se puede cerrar el control todavía:</b> ${faltaCmp.map(x=>`el ${utEsc(String(x.que).toLowerCase())} ${utEsc(x.numero)} ${utEsc(x.motivo)}`).join('; ')}. El taller tiene que coser ${faltaCmp.length>1?'esas piezas':'esa pieza'} antes de entregar el corte completo. Si ya vino cosido o se cortó como collareta del corte, avisale a Ariel para que lo saque del corte.</div>` : '';
     html += avisoControl + avisoFaltante + avisoCuello + yaMarcado + `<div class="logi-summary-bar">
       <div class="logi-totals">${totalContado} / ${totalEsperado||'—'} contadas</div>
-      <div>${btnGuardarPendiente}<button class="logi-close-btn" ${puedeCerrar?'':'disabled'} onclick="logiCerrarConteo('${id}')">${(()=>{const s=logiSigueA(it);return s?'Cerrar control → Facturar y sigue a '+utEsc(s):logiEsMinisur(it)?'Cerrar control → Finalizar (Mini Sur)':'Cerrar control → Pendiente dividir';})()}</button></div>
+      <div>${btnGuardarPendiente}${btnSinControl}<button class="logi-close-btn" ${puedeCerrar?'':'disabled'} onclick="logiCerrarConteo('${id}')">${(()=>{const s=logiSigueA(it);return s?'Cerrar control → Facturar y sigue a '+utEsc(s):logiEsMinisur(it)?'Cerrar control → Finalizar (Mini Sur)':'Cerrar control → Pendiente dividir';})()}</button></div>
     </div>`;
   }
   document.getElementById('logi-final-summary').innerHTML = html;
@@ -19254,22 +19258,48 @@ function logiCerrarSiguioOtroTaller(itemId,silencioso){
   logActivity(`Cerró entrega — siguió a ${sigueA} (no se divide)`,`${it.code||''} — Corte ${it.numero_corte||'?'}`);
   showToast(`✅ Cerrada — facturable a ${it.taller||'el taller'}, no se divide`);
 }
-function logiCerrarConteo(itemId){
+// Dic 2026: por la época la mercadería se cuenta y va directo a la venta. Lo contado que no se
+// clasificó pasa como OK (detalle y fallado cargados se respetan) y se cierra el control como
+// siempre: va a dividir o, si el corte tiene otro paso, sigue a ese taller. Solo Ariel.
+function logiPuedeSinControl(){ return quienSoy()==='ariel'; }
+function logiFaltaClasificar(f){ return (parseInt(f.contado)||0)-(parseInt(f.ok)||0)-(parseInt(f.detalle)||0)-(parseInt(f.fallado)||0)-(parseInt(f.fallado_tela)||0); }
+function logiContadoADividir(itemId){
+  if(!logiPuedeSinControl()){ showToast('Esto lo hace solo Ariel'); return; }
+  const it=logiItemsData[itemId];
+  if(!it||it.estado==='cerrado'||it.estado==='pendiente_dividir') return;
+  const filas=Object.entries(it.grilla||{}), suma=c=>filas.reduce((s,[,f])=>s+(parseInt(f[c])||0),0);
+  const contado=suma('contado'), esperado=suma('esperado'), det=suma('detalle'), fall=suma('fallado')+suma('fallado_tela');
+  if(!contado){ showToast('Todavía no hay nada contado'); return; }
+  if(filas.some(([,f])=>logiFaltaClasificar(f)<0)){ showToast('Hay filas con más prendas clasificadas que contadas — revisalas primero'); return; }
+  if(filas.some(([,f])=>(parseInt(f.faltante)||0)>0&&!(f.faltante_motivo||'').trim())){ showToast('Falta escribir el motivo del faltante'); return; }
+  const fc=cmpFaltanDelCorte(it.numero_corte);
+  if(fc.length){ showToast(`🔒 No se puede cerrar: ${fc.map(x=>`el ${String(x.que).toLowerCase()} ${x.numero} ${x.motivo}`).join('; ')}`); return; }
+  const pasan=filas.reduce((s,[,f])=>s+logiFaltaClasificar(f),0), sigueA=logiSigueA(it);
+  const destino=sigueA?`sigue a ${sigueA}`:logiEsMinisur(it)?'queda finalizada (Mini Sur)':'pasa a Pendiente dividir';
+  const dif=esperado&&contado!==esperado?`\n\n⚠️ Se contaron ${contado} de ${esperado} esperadas.`:'';
+  if(!confirm(`¿Cerrar sin control ${it.name||it.code||'esta entrega'} (corte ${it.numero_corte||'?'})?\n\n${pasan} prendas sin controlar pasan como OK${det||fall?` (se respetan ${det} de detalle y ${fall} falladas)`:''}. La entrega ${destino} y queda facturable a ${it.taller||'el taller'}.${dif}`)) return;
+  const upd={sin_control:{fecha:Date.now(),por:currentUser,cantidad:pasan,motivo:'Contado, pasó sin control por temporada'}};
+  filas.forEach(([k,f])=>{ const n=logiFaltaClasificar(f); if(n>0) upd[`grilla/${k}/ok`]=(parseInt(f.ok)||0)+n; });
+  db.ref(`fabrica_v5/logistica/items/${itemId}`).update(upd);
+  logActivity('Cerró SIN CONTROL (lo contado pasa como OK)',`${it.code||''} — Corte ${it.numero_corte||'?'}: ${pasan} u.`);
+  logiCerrarConteo(itemId,true);
+}
+function logiCerrarConteo(itemId,sinPreguntar){
   const it=logiItemsData[itemId];
   try{ const fc=cmpFaltanDelCorte(it&&it.numero_corte); if(fc.length){ showToast(`🔒 No se puede cerrar: ${fc.map(x=>`el ${String(x.que).toLowerCase()} ${x.numero} ${x.motivo}`).join('; ')}`); return; } }catch(e){ console.error(e); }
   const sigueA=logiSigueA(it);
   if(sigueA){
-    if(!confirm(`¿Cerrar el control de la entrega de ${it.taller||'costura'}? Queda lista para facturarle a ${it.taller||'el taller'} y el corte sigue a ${sigueA} — NO pasa a dividir (se divide después, con la última entrega).`)) return;
+    if(!sinPreguntar&&!confirm(`¿Cerrar el control de la entrega de ${it.taller||'costura'}? Queda lista para facturarle a ${it.taller||'el taller'} y el corte sigue a ${sigueA} — NO pasa a dividir (se divide después, con la última entrega).`)) return;
     const upd={estado:'cerrado',sigue_a_estampado:true,sigue_a:sigueA,fecha_control_cerrado:Date.now(),control_cerrado_por:currentUser,fecha_cerrado:Date.now(),cerrado_por:currentUser};
     db.ref(`fabrica_v5/logistica/items/${itemId}`).update(upd);
     logActivity(`Control cerrado — facturable, sigue a ${sigueA}`,`${it.code||''} — Corte ${it.numero_corte||'?'}`);
     showToast(`✅ Control cerrado — facturable a ${it.taller||'el taller'}, sigue a ${sigueA}`);
   } else if(logiEsMinisur(it)){
-    if(!confirm(`¿Cerrar el control? Es Mini Sur: queda finalizada y facturable a ${it.taller||'el taller'}, sin dividir y sin pasar por Comercializar ni Web.`)) return;
+    if(!sinPreguntar&&!confirm(`¿Cerrar el control? Es Mini Sur: queda finalizada y facturable a ${it.taller||'el taller'}, sin dividir y sin pasar por Comercializar ni Web.`)) return;
     logiCerrarMinisur(itemId,it);
     showToast('✅ Control cerrado — Mini Sur finalizada');
   } else {
-    if(!confirm('¿Cerrar el control de este corte? Pasa a "Pendiente dividir" — Ariel tiene que marcarlo dividido para que quede Finalizado.')) return;
+    if(!sinPreguntar&&!confirm('¿Cerrar el control de este corte? Pasa a "Pendiente dividir" — Ariel tiene que marcarlo dividido para que quede Finalizado.')) return;
     db.ref(`fabrica_v5/logistica/items/${itemId}/estado`).set('pendiente_dividir');
     db.ref(`fabrica_v5/logistica/items/${itemId}/fecha_control_cerrado`).set(Date.now());
     db.ref(`fabrica_v5/logistica/items/${itemId}/control_cerrado_por`).set(currentUser);
@@ -19875,6 +19905,7 @@ function logiReabrirConteo(itemId){
   db.ref(`fabrica_v5/logistica/items/${itemId}/sigue_a`).set(null);
   db.ref(`fabrica_v5/logistica/items/${itemId}/solo_cliente`).set(null);
   db.ref(`fabrica_v5/logistica/items/${itemId}/fecha_reabierto`).set(Date.now());
+  db.ref(`fabrica_v5/logistica/items/${itemId}/sin_control`).set(null);
   db.ref(`fabrica_v5/logistica/items/${itemId}/reabierto_por`).set(currentUser);
   logActivity('Reabrió un conteo de Logística',itemId);
   showToast('🔓 Conteo reabierto — ya podés seguir cargando');

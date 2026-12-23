@@ -14549,7 +14549,7 @@ function fichaCorteResumenHtml(secId,itemId,item,sec,completa){
     (!esS3&&!['sFIN','s6'].includes(secId))?['▼ Bajar en la lista',`moveCorteOrder('${secId}','${itemId}',1)`]:null,
     ['▶ Siguiente paso',`siguientePaso('${secId}','${itemId}')`],esAdm?['🗑 Eliminar',`deleteItem('${secId}','${itemId}')`]:null].filter(Boolean)
     .map(([t,f])=>`<button style="display:block;width:100%;text-align:left;border:none;background:none;padding:7px 12px;font-size:12px;cursor:pointer" onclick="event.stopPropagation();${f}">${t}</button>`).join('');
-  return `<div class="item" data-item="${itemId}" style="display:block;border:1px solid var(--border);border-radius:14px;padding:14px;margin:8px 0;background:#fff" onclick="event.stopPropagation()">
+  return `<div class="item" id="item-${secId}-${itemId}" data-item="${itemId}" style="display:block;border:1px solid var(--border);border-radius:14px;padding:14px;margin:8px 0;background:#fff" onclick="event.stopPropagation()">
     <div style="display:flex;gap:12px;align-items:flex-start">
       ${(()=>{ const pf=esAdm||yo==='noelia'||yo==='peque'; /* foto editable en la ficha de corte (Ariel 11/12: Noelia cambia fotos) */
         const img=item.foto?`<img src="${item.foto}" loading="lazy" title="Ver foto grande" onclick="event.stopPropagation();openPhotoModal('${item.foto}')" style="width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:zoom-in">`:`<div ${pf?`onclick="event.stopPropagation();triggerPhotoUpload('${secId}','${itemId}')" title="Agregar foto"`:''} style="width:64px;height:64px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:20px;${pf?'cursor:pointer':''}">${pf?'📷':''}</div>`;
@@ -16316,6 +16316,22 @@ function renderTableroPeque(){
 }
 
 
+// En "Cortes próximos a sacar" los artículos viven adentro de la fila de su N° de corte, y esa fila puede
+// estar en la cola, en pausa (plegada) o en un día. Si no se abre, la tarjeta no está en la pantalla y
+// parecía que el corte "no existía" (dic 2026).
+function s3AbrirGrupoDe(itemId,item){
+  if(item.sin_confirmar){
+    if(item.pausado){ pausaCollapsed=false; compactExpandidos.add('s3/'+itemId); } else colaCollapsed=false;
+    compactExpandidos.add('s3/cola:'+(corteKeyFrom(String(item.numero_corte||''))||('_'+itemId)));
+    return;
+  }
+  s3FiltroEtapa=null;
+  const conf=Object.entries((sectionsData.s3||{}).items||{}).filter(([,it])=>it&&!it.sin_confirmar);
+  const {grupos,comps}=s3GruposPorDia(conf);
+  const g=[...grupos,...comps].find(x=>x.items.concat(...x.comps.map(k=>k.items)).some(([id])=>id===itemId));
+  if(g) compactExpandidos.add('s3/dia:'+g.ck);
+}
+
 // Al tocar una tarjeta en "Pendientes", saltar directo al tablero y tablero correspondiente,
 // abrir la sección si estaba colapsada, y resaltar el ítem para encontrarlo rápido.
 // foco (opcional): 'tela' | 'fecha' — además de llevar a la tarjeta, marca ese renglón.
@@ -16330,6 +16346,9 @@ function irAItem(secId,itemId,foco){
   const enTalleres=enPipeline||(board==='fabrica'&&esSeccionTalleres(secId,sec));
   if(enPipeline){ utFiltro='todos'; utExpandidos.add(secId+'/'+itemId); }
   if(isSecCompacta(secId)) compactExpandidos.add(secId+'/'+itemId);
+  // Si quedó elegida otra marca, el ítem no se dibuja: se saca el filtro para poder mostrarlo.
+  if(filtroMarca&&(itemIr.marca||marcasList[0]||'By Nina')!==filtroMarca) setFiltroMarca('');
+  if(secId==='s3'&&(sec.items||{})[itemId]) s3AbrirGrupoDe(itemId,itemIr);
   const tabId = board==='diseno'?'tab-diseno':(enTalleres?'tab-talleres':'tab-fabrica');
   const btnId = board==='diseno'?'tab-btn-diseno':(enTalleres?'tab-btn-talleres':'tab-btn-fabrica');
   ocultarTabsMenosActiva(tabId);

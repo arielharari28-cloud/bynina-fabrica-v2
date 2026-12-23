@@ -184,7 +184,6 @@
   .ut-group span:last-child{color:var(--text2)}
   .ut-subgroup{padding:5px 14px 5px 30px;font-size:11px;font-weight:700;border-bottom:1px solid var(--border);background:var(--surface2)}
 
-  /* 📸 Drop (dic 2026) */
   /* Web · Qué falta (dic 2026) */
   .wf-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
   .wf-b{min-height:38px;padding:0 16px;border-radius:40px;border:1px solid #416096;background:#fff;color:#2f4f86;font:500 13px 'Inter',sans-serif;cursor:pointer}
@@ -205,60 +204,14 @@
   .wf-e{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin:4px 0}
   .wf-e.no{background:#fbe6e6;color:#8f1d1d}.wf-e.pe{background:#fdf0d9;color:#6b4305}.wf-e.ok{background:#e4f3e6;color:#1d5a2a}
   .wf-l{display:block;background:none;border:0;padding:5px 0;color:#2f4f86;text-decoration:underline;font:12.5px 'Inter',sans-serif;cursor:pointer;text-align:left}
+  .wf-im{position:relative}.wf-pt{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #777}
+  .wf-c .wf-b{padding:0 12px;margin-top:5px}.wf-c.sel img,.wf-c.sel .nf{outline:3px solid #416096;outline-offset:-3px}.wf-c.ch{width:96px}.wf-c.ch img,.wf-c.ch .nf{width:96px;height:120px}
+  .wf-r.act{border:2px solid #416096}.wf-tt{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 15px 'Poppins',sans-serif;margin:16px 0 8px}
+  .wf-cs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.wf-cs .wf-r{margin:0}.wf-nota{box-sizing:border-box;width:100%;min-height:40px;border:1px solid #d0d4dc;border-radius:8px;padding:0 10px;font:14px 'Inter',sans-serif;margin-top:10px}
+  .wf-sep{display:flex;align-items:center;gap:7px;min-height:36px;cursor:pointer}.wf-sep input{width:19px;height:19px;accent-color:#416096}
+  .wf-bar{position:sticky;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:2px solid #416096;border-radius:14px;padding:10px 14px;z-index:5;font-size:14px}
   .wf-q{background:#eef3fa;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px}
   .wf-q div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .dr-wrap{font-family:'Inter',sans-serif}
-  .dr-wrap b{font-family:'Poppins',sans-serif;font-weight:600}
-  .dr-filtros{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
-  .dr-lab{font-size:12px;color:var(--text2);margin-right:2px}.dr-sep{width:10px}
-  .dr-chip{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text2);cursor:pointer;font-family:inherit}
-  .dr-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .dr-input{height:32px;border:1px solid var(--border);border-radius:8px;padding:0 10px;font-size:13px;background:var(--surface);color:var(--text);font-family:inherit;min-width:220px}
-  .dr-mets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
-  .dr-met{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}.dr-met .l{font-size:11px;color:var(--text2)}.dr-met .n{font-family:'Poppins',sans-serif;font-size:20px;font-weight:600}
-  .dr-sem,.dr-sec{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text2);margin:18px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
-  .dr-sem{cursor:pointer}.dr-sem b,.dr-sec b{color:var(--text)}
-  .dr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-  .dr-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}.dr-card.sel{border-color:var(--accent)}
-  .dr-foto{height:210px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px}.dr-foto img{width:100%;height:100%;object-fit:cover;display:block}
-  .dr-cb{padding:8px 10px 10px;font-size:12px;line-height:1.45}
-  .dr-nom{font-size:13px;margin-top:4px}.dr-sub{font-size:11.5px;color:var(--text2)}
-  .dr-org{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px}.dr-org.fab{background:var(--accent-bg);color:var(--accent)}.dr-org.prov{background:var(--warn-bg);color:var(--warn-text)}
-  .dr-cols{margin-top:4px}
-  .dr-sw{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 8px 3px 4px;border-radius:20px;border:1px solid var(--border);margin:4px 4px 0 0;background:var(--surface);color:var(--text2);cursor:pointer;font-family:inherit}
-  .dr-sw small{color:var(--text3);font-size:10.5px}.dr-sw.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600}.dr-sw.off{opacity:.45;cursor:default}
-  .dr-dot{width:13px;height:13px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.18);flex-shrink:0}
-  .dr-tray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:30px}
-  .dr-pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-  .dr-pc{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;font-size:12px}
-  .dr-pc.pick{outline:2px solid var(--accent);outline-offset:-1px}
-  .dr-pc-f{height:160px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden}.dr-pc-f img{width:100%;height:100%;object-fit:cover}
-  .dr-pc-t{padding:6px 8px 8px;line-height:1.35}
-  .dr-pc .dr-x{position:absolute;top:4px;right:6px;background:var(--surface);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
-  .dr-tg{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;margin-top:4px}.dr-tg.ok{background:#e3efe7;color:#2d6a4f}.dr-tg.sl{background:#fbeedd;color:#8a5a12}.dr-tg.nf{background:#f3e3e6;color:#9B5C6B}
-  .dr-pick-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .dr-nl-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-top:6px;font-size:12.5px}
-  .dr-nl-img{width:38px;height:48px;border-radius:5px;background:var(--surface2);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center}.dr-nl-img img{width:100%;height:100%;object-fit:cover}
-  .dr-pz{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px 4px 5px;border-radius:20px;background:var(--surface);border:1px solid var(--border);cursor:pointer}
-  .dr-pz.pick{outline:2px solid var(--accent)}.dr-ok{color:var(--accent);font-weight:700}.dr-x{color:var(--danger);cursor:pointer;font-weight:700;padding:0 2px}
-  .dr-btn{font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--accent);color:var(--accent);background:var(--surface);cursor:pointer;font-family:inherit}.dr-btn.pri{background:var(--accent);color:#fff}
-  .dr-acc{display:flex;gap:6px;flex-wrap:wrap}
-  .dr-btn-sm{font-size:11.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;font-family:inherit}.dr-btn-sm.del{color:var(--danger)}
-  .dr-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-  .dr-look{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;cursor:pointer}.dr-look.act{border:2px solid var(--accent)}.dr-look.fot{opacity:.7;cursor:default}
-  .dr-look-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .dr-look-n{font-family:'Poppins',sans-serif;font-weight:600;font-size:14px;border:1px solid transparent;border-radius:6px;padding:2px 4px;background:transparent;color:var(--text);width:60%}.dr-look-n:hover,.dr-look-n:focus{border-color:var(--border)}
-  .dr-look-fotos{display:flex;gap:5px;margin:8px 0;min-height:30px}
-  .dr-lf{flex:1;max-width:80px;height:100px;border-radius:6px;background:var(--surface2);overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}.dr-lf.stk{border:1px dashed var(--text3)}.dr-lf img{width:100%;height:100%;object-fit:cover}
-  .dr-lp{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text2);padding:2px 0}.dr-lp span:nth-child(2){flex:1}
-  .dr-tag-stk{font-size:10px;padding:1px 6px;border-radius:20px;background:var(--surface2);color:var(--text2)}
-  .dr-look-acc{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
-  .dr-stk{background:var(--surface);border:1px dashed var(--border2);border-radius:10px;padding:10px;margin-bottom:10px}
-  .dr-stk-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-  .dr-stk-row{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--surface2)}
-  .dr-stk-img{width:48px;height:60px;border-radius:6px;background:var(--surface2);overflow:hidden;flex-shrink:0}.dr-stk-img img{width:100%;height:100%;object-fit:cover}
-  .dr-vacio{padding:18px;text-align:center;color:var(--text3);font-size:13px}
-  @media(max-width:640px){.dr-mets{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-foto{height:170px}.dr-input{min-width:0;width:100%}}
   /* Talleres (nov 2026): letra Inter / Poppins, más grande y fila simplificada */
   #resumen-pipeline-talleres{font-family:'Inter',-apple-system,'Segoe UI',sans-serif}
   #resumen-pipeline-talleres button,#resumen-pipeline-talleres input,#resumen-pipeline-talleres select{font-family:inherit}
@@ -1076,7 +1029,7 @@
     <button class="user-btn" id="btn-alejandro"><div class="user-avatar" style="background:#4338ca">AL</div><div><div class="uname">Alejandro</div><div class="urole">Logística — conteo y control de calidad</div></div></button>
     <button class="user-btn" id="btn-noelia"><div class="user-avatar" style="background:#7c2d12">N</div><div><div class="uname">Noelia</div><div class="urole">Diseño — acceso total · tizada, revisión final y fotos</div></div></button>
     <button class="user-btn" id="btn-meli"><div class="user-avatar" style="background:#0f766e">M</div><div><div class="uname">Meli</div><div class="urole">Administración — facturación a talleres/proveedores</div></div></button>
-    <button class="user-btn" id="btn-caro"><div class="user-avatar" style="background:#9B5C6B">C</div><div><div class="uname">Caro</div><div class="urole">Drop — fotos y looks</div></div></button>
+    <button class="user-btn" id="btn-caro"><div class="user-avatar" style="background:#9B5C6B">C</div><div><div class="uname">Caro</div><div class="urole">Produs — fotos y cambios</div></div></button>
   </div>
 </div>
 
@@ -1156,7 +1109,6 @@
       <button class="tab hidden" id="tab-btn-costeo">💰 Costeo</button>
       <button class="tab hidden" id="tab-btn-cortes">📋 Cortes</button>
       <button class="tab hidden" id="tab-btn-histart">📜 Historial artículo</button>
-      <button class="tab hidden" id="tab-btn-drop">📸 Drop</button>
     </div>
     <div id="tab-diseno">
       <div id="alert-banner"></div>
@@ -1183,7 +1135,6 @@
     <div id="tab-peque" class="hidden"><div id="peque-content"><div class="loading">Cargando...</div></div></div>
     <div id="tab-telas" class="hidden"><div id="telas-content"><div class="loading">Cargando...</div></div></div>
     <div id="tab-histart" class="hidden"><div id="histart-content"></div></div>
-    <div id="tab-drop" class="hidden"><div id="drop-content"></div></div>
     <div id="tab-estampas" class="hidden">
       <div class="est-stats-bar" id="estampas-stats"></div>
       <div class="est-toolbar">
@@ -3633,7 +3584,7 @@ document.getElementById('btn-noemi').onclick=()=>attemptLogin('noemi');
 document.getElementById('btn-alejandro').onclick=()=>attemptLogin('alejandro');
 document.getElementById('btn-noelia').onclick=()=>attemptLogin('noelia');
 document.getElementById('btn-meli').onclick=()=>attemptLogin('meli');
-document.getElementById('btn-caro').onclick=()=>attemptLogin('caro'); // Drop: fotos y looks (dic 2026)
+document.getElementById('btn-caro').onclick=()=>attemptLogin('caro'); // Produs: fotos y cambios (dic 2026)
 document.getElementById('btn-meli').style.display='none'; // Meli trabaja en egresos (nov 2026)
 document.getElementById('user-chip').onclick=doLogout;
 
@@ -12036,8 +11987,8 @@ function closeGlobalSearchAndGo(secId,itemId){
 }
 
 // ---- Ordenar pestañas a gusto de cada uno (se guarda en este celu/navegador, no es global) ----
-const TAB_ORDER_DEFAULT=['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-peque','tab-btn-telas','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-cortes','tab-btn-histart','tab-btn-drop'];
-const TAB_LABELS={'tab-btn-diseno':'Diseño','tab-btn-fabrica':'Fábrica','tab-btn-talleres':'Talleres','tab-btn-peque':'📋 Mi día','tab-btn-telas':'🧵 Telas','tab-btn-estampas':'🎨 Estampas','tab-btn-logistica':'📦 Logística','tab-btn-web':'🌐 Web','tab-btn-comerc':'🛒 Comercializar','tab-btn-costeo':'💰 Costeo','tab-btn-cortes':'📋 Cortes','tab-btn-histart':'📜 Historial artículo','tab-btn-drop':'📸 Drop'};
+const TAB_ORDER_DEFAULT=['tab-btn-diseno','tab-btn-fabrica','tab-btn-talleres','tab-btn-peque','tab-btn-telas','tab-btn-estampas','tab-btn-logistica','tab-btn-web','tab-btn-comerc','tab-btn-costeo','tab-btn-cortes','tab-btn-histart'];
+const TAB_LABELS={'tab-btn-diseno':'Diseño','tab-btn-fabrica':'Fábrica','tab-btn-talleres':'Talleres','tab-btn-peque':'📋 Mi día','tab-btn-telas':'🧵 Telas','tab-btn-estampas':'🎨 Estampas','tab-btn-logistica':'📦 Logística','tab-btn-web':'🌐 Web','tab-btn-comerc':'🛒 Comercializar','tab-btn-costeo':'💰 Costeo','tab-btn-cortes':'📋 Cortes','tab-btn-histart':'📜 Historial artículo'};
 // Qué pestañas ve cada usuario — es la única fuente de verdad; ACCESOS_POR_USUARIO (el panel
 // informativo 👥) se arma en base a este mismo mapa para que nunca queden desincronizados.
 const TAB_VISIBILITY={
@@ -12082,10 +12033,8 @@ if(!TAB_VISIBILITY.noelia.includes('tab-btn-histart')) TAB_VISIBILITY.noelia.pus
 TAB_VISIBILITY.emir=['tab-btn-logistica'];
 // Stef (nov 2026): vuelve solo para Cortes y Estampas — no ve nada más de la app.
 TAB_VISIBILITY.stef=['tab-btn-cortes','tab-btn-estampas'];
-// Drop (dic 2026): fotos de la semana y looks — lo arman Ariel, Noelia y Caro (Caro solo ve esto).
-['ariel','noelia'].forEach(u=>{ if(!TAB_VISIBILITY[u].includes('tab-btn-drop')) TAB_VISIBILITY[u].push('tab-btn-drop'); });
-TAB_VISIBILITY.caro=['tab-btn-drop'];
-['ariel','noelia'].forEach(u=>{ if(TAB_PRINCIPALES[u]&&!TAB_PRINCIPALES[u].includes('tab-btn-drop')) TAB_PRINCIPALES[u].push('tab-btn-drop'); });
+// Caro (dic 2026): solo ve las produs de fotos, dentro de Web.
+TAB_VISIBILITY.caro=['tab-btn-web'];
 const ARIMORON_SECCIONES=['s3','muestra_pendiente'];
 function tabPrincipales(user){ const allowed=TAB_VISIBILITY[user]||TAB_ORDER_DEFAULT; const pr=TAB_PRINCIPALES[user]; return pr?pr.filter(t=>allowed.includes(t)):allowed; }
 function tabMas(user){ const allowed=TAB_VISIBILITY[user]||TAB_ORDER_DEFAULT, pr=tabPrincipales(user); return TAB_ORDER_DEFAULT.filter(t=>allowed.includes(t)&&!pr.includes(t)); }
@@ -12148,7 +12097,7 @@ function applyTabVisibility(user){
     document.getElementById(firstBtnId).classList.add('active');
     if(contentId==='tab-estampas') renderEstampadosTab();
     else if(contentId==='tab-logistica') logiInit();
-    else if(contentId==='tab-drop') renderDrop();
+    else if(contentId==='tab-web'){ renderWebTab(); wfEntrar(); }
     else if(contentId==='tab-costeo'){ closeCosteoDetail(); renderCosteoTab(); }
   }
 }
@@ -16634,7 +16583,7 @@ db.ref('fabrica_v5/logistica/items').on('value', snap=>{
   if(!document.getElementById('tab-cortes').classList.contains('hidden')) renderCortesTab();
   if(!document.getElementById('tab-comerc').classList.contains('hidden')) renderComercializarTab();
   if(!document.getElementById('tab-web').classList.contains('hidden')) renderWebTab();
-  try{ dropRefrescar(); }catch(e){}
+  if(wfOn&&!document.getElementById('tab-web').classList.contains('hidden')) wfRefrescar();
   if(logiInitDone){
     if(edicionEnCurso('#tab-logistica')){ redibujoPendiente.logi=true; }
     else { logiRenderBoard();
@@ -17952,6 +17901,23 @@ function renderWebTab(){
 const WF_SESION=20, WF_MINIMO=10, WF_DEMORA=15;
 let wfOn=false, wfDatos=null, wfCargando=false, wfMarcas={}, wfOyendo=false, wfVista='foto', wfTemp='temp', wfBusca='', wfAbiertos=new Set(), wfError='';
 function wfCod(c){ return String(c==null?'':c).toUpperCase().trim().replace(/-/g,'').replace(/^0+(?=.)/,''); }
+const WF_HEX=[['vino','#5e1a2b'],['ceramica','#c98f73'],['cerámica','#c98f73'],['crema','#f1e7cf'],['petroleo','#1f4b57'],['negro','#1f1f1f'],['blanco','#fafafa'],['crudo','#efe6d4'],['natural','#efe6d4'],['hueso','#ece3d0'],['beige','#d8c3a5'],['arena','#d9c7a7'],['camel','#b88a57'],['nude','#e0bba5'],
+  ['chocolate','#5a3a2a'],['marron','#6b4a35'],['marrón','#6b4a35'],['café','#6b4a35'],['cafe','#6b4a35'],['visón','#a39184'],['vison','#a39184'],['topo','#8b7d74'],['gris','#9a9a9a'],['melange','#b5b5b5'],['plata','#c9c9c9'],
+  ['azul','#2c3e66'],['marino','#1f2a44'],['jean','#4b6487'],['celeste','#a9c7de'],['turquesa','#3fb4b4'],['verde','#6f8f5e'],['oliva','#7a7a45'],['militar','#5b5d3a'],['menta','#b6e0c8'],['salvia','#a7b59a'],
+  ['rosa','#e3b7bf'],['fucsia','#d63c8a'],['rojo','#b3261e'],['bordo','#6d1f2c'],['bordó','#6d1f2c'],['coral','#ef7d64'],['naranja','#e8833a'],['amarillo','#efd25c'],['mostaza','#c99a2e'],['manteca','#f3e3a6'],
+  ['lila','#c3b1e1'],['violeta','#7d5ba6'],['lavanda','#c9bfe6'],['dorado','#c8a34a'],['estampad','linear-gradient(135deg,#e3b7bf 50%,#a9c7de 50%)'],['rayad','repeating-linear-gradient(90deg,#fff 0 3px,#2c3e66 3px 5px)'],['print','linear-gradient(135deg,#e3b7bf 50%,#a9c7de 50%)']];
+function wfHex(nombre){ const n=String(nombre||'').toLowerCase(), par=n.split(' con ');
+  if(par.length===2){ const [a,b]=par.map(wfHex); if(a[0]==='#'&&b[0]==='#') return `linear-gradient(135deg,${a} 50%,${b} 50%)`; }
+  const m=WF_HEX.find(([k])=>n.includes(k)); return m?m[1]:'#cfc8bf'; }
+function wfPuede(){ return ['ariel','noelia','caro'].includes(quienSoy()); }
+// Caro entra directo a las produs y no ve "Colores y medidas".
+function wfEntrar(){
+  const caro=quienSoy()==='caro';
+  document.getElementById('wf-tabs').classList.toggle('hidden',caro);
+  if(caro&&!wfOn){ wfVista='pro'; wfVer(true); } else if(wfOn) wfCargar();
+}
+// Redibuja por cambios de datos, salvo que alguien esté escribiendo.
+function wfRefrescar(){ const a=document.activeElement; if(a&&a.dataset&&a.dataset.wfTxt!=null) return; wfRender(); }
 function wfVer(on){
   wfOn=on;
   document.getElementById('wf-t-act').classList.toggle('on',!on);
@@ -17961,7 +17927,7 @@ function wfVer(on){
   if(on) wfCargar(); else renderWebTab();
 }
 function wfCargar(){
-  if(!wfOyendo){ wfOyendo=true; db.ref('web_fotos/marcas').on('value',s=>{ wfMarcas=s.val()||{}; if(wfOn) wfRender(); }); }
+  if(!wfOyendo){ wfOyendo=true; db.ref('web_fotos/marcas').on('value',s=>{ wfMarcas=s.val()||{}; if(wfOn) wfRefrescar(); }); db.ref('web_fotos/produs').on('value',s=>{ wfPro=s.val()||{}; if(wfOn) wfRefrescar(); }); }
   if(wfCargando) return;
   if(wfDatos&&Date.now()-wfDatos.ts<5*60e3){ wfRender(); return; }
   wfCargando=true; wfError=''; wfRender();
@@ -18026,11 +17992,14 @@ function wfMarcar(pid,colores,e){
 }
 function wfToggle(id){ wfAbiertos.has(id)?wfAbiertos.delete(id):wfAbiertos.add(id); wfRender(); }
 function wfIrMedidas(code){ webFiltroEstado=''; const f=document.getElementById('web-filtro-estado'); if(f) f.value=''; webSearch=code; const b=document.getElementById('web-search'); if(b) b.value=code; wfVer(false); }
-function wfCopiarSesion(){
-  const l=[...wfNuevos(wfFiltrar(wfArticulos())).map(a=>({...a,nuevo:true})),...wfSesion(wfFiltrar(wfProductos()))];
-  if(!l.length){ showToast('No hay colores para la sesión'); return; }
-  const t='PARA FOTEAR\n'+l.map(p=>`${p.nuevo?'NUEVO · ':''}${p.code} · ${p.name}: ${p.ses.map(c=>`${c.c} (${c.s})`).join(', ')}`).join('\n');
+function wfCopiar(titulo,arts){
+  if(!arts.length){ showToast('No hay colores para copiar'); return; }
+  const t=titulo+'\n'+arts.map(p=>`${p.nuevo?'NUEVO · ':''}${p.code} · ${p.name}: ${p.cols.join(', ')}`).join('\n');
   navigator.clipboard.writeText(t).then(()=>showToast('✓ Lista copiada')).catch(()=>showToast('No se pudo copiar'));
+}
+function wfCopiarSesion(){
+  const oc=wfOcupados();
+  wfCopiar('PARA FOTEAR',wfPiezasSesion(wfFiltrar(wfProductos()),wfFiltrar(wfArticulos())).map(a=>({...a,cols:a.pz.filter(z=>!oc.has(z.k)).map(z=>`${z.c} (${z.s})`)})).filter(a=>a.cols.length));
 }
 function wfFiltrar(l){
   const q=wfBusca.trim().toLowerCase();
@@ -18056,12 +18025,14 @@ function wfPreguntas(p){
 function wfRender(){
   const cont=document.getElementById('wf-board'); if(!cont) return;
   if(!wfDatos){ cont.innerHTML=`<div class="wf">${wfError?`<div class="wf-r">${tsEsc(wfError)} <button type="button" class="wf-l" onclick="wfCargar()">Reintentar</button></div>`:'<div class="loading">Cargando...</div>'}</div>`; return; }
-  const e=tsEsc, foco=document.activeElement&&document.activeElement.id==='wf-busca'?document.activeElement.selectionStart:null;
+  const e=tsEsc, act0=document.activeElement, fid=act0&&/^wf-(busca|comb)$/.test(act0.id)?act0.id:null, foco=fid?act0.selectionStart:null;
   const ps=wfFiltrar(wfProductos()).map(p=>({...p,cols0:(wfDatos.items.find(x=>x.id===p.id)||{}).cols||[]})), ar=wfFiltrar(wfArticulos());
-  const falta=ps.filter(p=>p.no.length), perch=ps.filter(p=>p.pe.length), ses=wfSesion(ps), nue=wfNuevos(ar);
+  const falta=ps.filter(p=>p.no.length), perch=ps.filter(p=>p.pe.length);
   const sinPub=ar.filter(a=>!a.pub&&a.nina>0).sort((a,b)=>b.nina-a.nina), sinMed=ar.filter(a=>a.pub&&a.web>0&&!a.med).sort((a,b)=>b.web-a.web);
   const suma=(l,k)=>l.reduce((x,p)=>x+p[k].length,0), uni=(l,k)=>l.reduce((x,p)=>x+p[k].reduce((y,c)=>y+c.s,0),0);
-  const K=[['foto',suma(falta,'no'),'Colores sin su foto'],['ses',suma(ses,'ses')+suma(nue,'ses'),'Próxima sesión'],['pub',sinPub.length,'Artículos sin publicar'],['med',sinMed.length,'Artículos sin medidas'],['pe',suma(perch,'pe'),'Colores solo con percha']];
+  const sesP=wfPiezasSesion(ps,ar), oc=wfOcupados(), abiertas=wfProLista().filter(x=>!x[1].cerrada);
+  let K=[['foto',suma(falta,'no'),'Colores sin su foto'],['ses',sesP.reduce((x,a)=>x+a.pz.filter(z=>!oc.has(z.k)).length,0),'Próxima sesión'],['pro',abiertas.length,abiertas.length===1?'Produ abierta':'Produs abiertas'],['pub',sinPub.length,'Artículos sin publicar'],['med',sinMed.length,'Artículos sin medidas'],['pe',suma(perch,'pe'),'Colores solo con percha']];
+  if(quienSoy()==='caro') K=K.filter(k=>k[0]==='ses'||k[0]==='pro');
   let h='', nota='';
   const act=wfDatos.act?new Date(wfDatos.act).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'sin datos';
   const fila=(p,cols,ver)=>{ const ab=ver||wfAbiertos.has(String(p.id)), preg=ver?'':wfPreguntas(p);
@@ -18072,15 +18043,130 @@ function wfRender(){
   const vieja=p=>p.no.some(c=>c.d&&Date.now()-new Date(c.d+'T00:00:00').getTime()>WF_DEMORA*864e5);
   const fArt=(a,u,t,bt)=>`<div class="wf-r" style="display:flex;gap:12px;align-items:center">${a.foto?`<img loading="lazy" src="${e(a.foto)}" alt="" style="width:52px;height:66px;object-fit:cover;border-radius:8px">`:''}<div style="flex:1;min-width:0"><div class="wf-h">${e(a.code)} · ${e(a.name)}<span>${u} u.</span></div><span class="wf-e no">${t}</span></div>${bt}</div>`;
   if(wfVista==='foto'){ nota=`${uni(falta,'no')} unidades muestran la foto de otro color. Al cambiarla en Tienda Nube, sale sola.`; h=[...falta].sort((a,b)=>vieja(b)-vieja(a)||orden('no')(a,b)).map(p=>fila(p,porU(p.no))).join(''); }
-  if(wfVista==='ses'){ nota=`Primero lo nuevo sin publicar, con todos sus colores. De lo que ya está en la tienda, artículos con algún color de ${WF_SESION} u. o más sin foto, con todos sus colores de ${WF_MINIMO} o más. ${uni(ses,'ses')+uni(nue,'ses')} unidades. <button type="button" class="wf-b" onclick="wfCopiarSesion()">Copiar lista</button>`; h=nue.map(a=>`<div class="wf-r" style="display:flex;gap:12px">${a.foto?`<img loading="lazy" src="${e(a.foto)}" alt="" style="width:84px;height:106px;object-fit:cover;border-radius:8px">`:''}<div style="flex:1;min-width:0"><div class="wf-h">${e(a.code)} · ${e(a.name)}<span>${a.ses.reduce((x,c)=>x+c.s,0)} u.</span></div><span class="wf-e pe">Nuevo, sin publicar</span><div style="font-size:13.5px;line-height:1.6">${a.ses.map(c=>`${e(c.c)} (${c.s})`).join(' · ')}</div></div></div>`).join('')+[...ses].sort(orden('ses')).map(p=>fila(p,porU(p.ses),true)).join(''); }
+  if(wfVista==='ses'){ nota=`Tocá los colores que van a la produ. Primero lo nuevo sin publicar; de lo que ya está en la tienda, artículos con algún color de ${WF_SESION} u. o más sin foto, con todos sus colores de ${WF_MINIMO} o más. <button type="button" class="wf-b" onclick="wfCopiarSesion()">Copiar lista</button>`; h=wfSesHtml(sesP,oc)+wfBarraSel(abiertas); }
+  if(wfVista==='pro'){ nota=''; h=wfProHtml(); }
   if(wfVista==='pe'){ nota='La foto muestra el color, pero en percha. Para mejorar cuando se pueda.'; h=[...perch].sort(orden('pe')).map(p=>fila(p,porU(p.pe))).join(''); }
   if(wfVista==='pub'){ nota='Finalizados en Logística, con stock en Nina, que no están en la tienda.'; h=sinPub.map(a=>fArt(a,a.nina,'Sin publicar','')).join(''); }
   if(wfVista==='med'){ nota='Publicados con stock y sin las medidas completas en la app. Pueden estar cargadas en Wigy.'; h=sinMed.map(a=>fArt(a,a.web,'Faltan medidas',`<button type="button" class="wf-b" onclick="wfIrMedidas('${e(String(a.code).replace(/['\\]/g,''))}')">Cargar</button>`)).join(''); }
   cont.innerHTML=`<div class="wf"><div class="wf-k">${K.map(k=>`<button type="button" class="${wfVista===k[0]?'on':''}" aria-pressed="${wfVista===k[0]}" onclick="wfVista='${k[0]}';wfRender()"><b>${k[1]}</b>${k[2]}</button>`).join('')}</div>
-    <div class="wf-f"><select aria-label="Temporada" onchange="wfTemp=this.value;wfRender()">${[['temp','Verano y todo el año'],['inv','Invierno'],['liq','Liquidación'],['sin','Sin temporada'],['todo','Todo']].map(o=>`<option value="${o[0]}"${wfTemp===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+    <div class="wf-f${wfVista==='pro'?' hidden':''}"><select aria-label="Temporada" onchange="wfTemp=this.value;wfRender()">${[['temp','Verano y todo el año'],['inv','Invierno'],['liq','Liquidación'],['sin','Sin temporada'],['todo','Todo']].map(o=>`<option value="${o[0]}"${wfTemp===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
       <input id="wf-busca" type="search" aria-label="Buscar" placeholder="Buscar código o nombre" value="${e(wfBusca)}" oninput="wfBusca=this.value;wfRender()"><span>Leído de la tienda: ${e(act)}</span></div>
-    <div class="wf-f">${nota}</div>${h||'<div class="wf-r">No hay nada pendiente acá.</div>'}</div>`;
-  if(foco!=null){ const b=document.getElementById('wf-busca'); b.focus(); try{ b.setSelectionRange(foco,foco); }catch(err){} }
+    ${nota?`<div class="wf-f">${nota}</div>`:''}${h||'<div class="wf-r">No hay nada pendiente acá.</div>'}</div>`;
+  if(fid){ const b=document.getElementById(fid); if(!b) return; b.focus(); try{ b.setSelectionRange(foco,foco); }catch(err){} }
+}
+// ---- Produs (dic 2026): se eligen colores desde "Próxima sesión", se tilda lo separado y se arman los cambios.
+// web_fotos/produs/{id} = {fecha, creado, por, cerrada, items:{k:{code,name,c,s,u,nuevo,ref,ex,sep,nl,ts}}, cambios:{cid:{o,nota,pz:{k:true}}}}
+//   ref = la foto que hay es de otro color · ex = prenda para combinar (no es para fotear) · nl = no se llegó.
+// Lo que está en una produ abierta, o ya se fotografió en una cerrada, no se vuelve a ofrecer.
+let wfPro={}, wfSel=new Map(), wfProId=null, wfCamId=null, wfComb='', wfCerrando=null, wfPiezas=new Map();
+function wfK(code,c){ return (wfCod(code)+'__'+webColorSlug(c)).replace(/[^a-zA-Z0-9_]/g,'_'); }
+function wfProLista(){ return Object.entries(wfPro).filter(([,p])=>p).sort((a,b)=>String(a[1].fecha||'').localeCompare(String(b[1].fecha||''))||(a[1].creado||0)-(b[1].creado||0)); }
+function wfProNombre(p){ if(!p.fecha) return 'Produ sin fecha'; const d=new Date(p.fecha+'T12:00:00'); return 'Produ '+d.toLocaleDateString('es-AR',{weekday:'long'})+` ${d.getDate()}/${d.getMonth()+1}`; }
+function wfOcupados(){ const m=new Map(); wfProLista().forEach(([id,p])=>Object.entries(p.items||{}).forEach(([k,z])=>{ if(z.ex||(p.cerrada&&z.nl)) return; m.set(k,{id,p}); })); return m; }
+function wfPiezasSesion(ps,ar){
+  wfPiezas=new Map();
+  const add=(a,z)=>{ const o={k:wfK(a.code,z.c),code:a.code,name:a.name,c:z.c,s:z.s,u:z.u||'',nuevo:!!z.nuevo,ref:!!z.ref}; wfPiezas.set(o.k,o); return o; };
+  return [...wfNuevos(ar).map(a=>({code:a.code,name:a.name,nuevo:true,pz:a.ses.map(c=>add(a,{c:c.c,s:c.s,u:a.foto,nuevo:true,ref:true}))})),
+    ...wfSesion(ps).map(p=>({code:p.code,name:p.name,n:p.ses.reduce((x,c)=>x+c.s,0),pz:[...p.ses].sort((a,b)=>b.s-a.s).map(c=>add(p,{c:c.c,s:c.s,u:c.u,ref:true}))})).sort((a,b)=>b.n-a.n)];
+}
+function wfPunto(c){ return `<i class="wf-pt" style="background:${wfHex(c)}"></i>`; }
+function wfTile(z,abajo,cls){ const e=tsEsc; return `<div class="wf-c ${cls||''}"><div class="wf-im">${z.u?`<img loading="lazy" src="${e(z.u)}" alt="">`:'<div class="nf">Sin foto</div>'}${wfPunto(z.c)}</div><div style="margin-top:5px;font-weight:500">${e(z.c)}</div>${abajo}</div>`; }
+function wfSesHtml(arts,oc){
+  const e=tsEsc, ed=wfPuede();
+  return arts.map(a=>{ const lib=a.pz.filter(z=>!oc.has(z.k)), todos=lib.length&&lib.every(z=>wfSel.has(z.k));
+    return `<div class="wf-r"><div class="wf-h">${e(a.code)} · ${e(a.name)}<span>${a.nuevo?'<span class="wf-e pe" style="margin:0 6px 0 0">Nuevo</span>':''}${a.pz.reduce((x,z)=>x+z.s,0)} u.</span></div><div class="wf-g">${a.pz.map(z=>{ const o=oc.get(z.k), on=wfSel.has(z.k);
+      return wfTile(z,`<div style="color:#5c5c5c">${z.s} u.</div>${o?`<span class="wf-e ok">${o.p.cerrada?'Fotografiado, falta subir':'En '+e(wfProNombre(o.p))}</span>`:ed?`<button type="button" class="wf-b${on?' on':''}" aria-pressed="${on}" onclick="wfElegir('${z.k}')">${on?'✓ Va':'Elegir'}</button>`:''}`,on?'sel':''); }).join('')}</div>
+      ${ed&&lib.length>1?`<button type="button" class="wf-l" onclick="wfElegirTodos('${e(lib.map(z=>z.k).join(','))}',${!todos})">${todos?'Sacar todos':'Elegir todos'}</button>`:''}</div>`; }).join('');
+}
+function wfElegir(k){ if(wfSel.has(k)) wfSel.delete(k); else if(wfPiezas.has(k)) wfSel.set(k,wfPiezas.get(k)); wfRender(); }
+function wfElegirTodos(ks,on){ ks.split(',').forEach(k=>{ if(on&&wfPiezas.has(k)) wfSel.set(k,wfPiezas.get(k)); else wfSel.delete(k); }); wfRender(); }
+function wfBarraSel(ab){
+  if(!wfSel.size) return '';
+  return `<div class="wf-bar"><b>${wfSel.size} elegido${wfSel.size!==1?'s':''}</b>${ab.map(([id,p])=>`<button type="button" class="wf-b on" onclick="wfSumar('${id}')">Sumar a ${tsEsc(wfProNombre(p))}</button>`).join('')}
+    <button type="button" class="wf-b" onclick="wfSumar(null)">Nueva produ</button><button type="button" class="wf-l" onclick="wfSel.clear();wfRender()">Limpiar</button></div>`;
+}
+function wfErr(err){ console.warn(err); showToast('No se guardó. Probá de nuevo.'); }
+function wfSumar(id){
+  if(!wfPuede()||!wfSel.size) return;
+  const n=wfSel.size, up={}, ref=id?db.ref('web_fotos/produs/'+id):db.ref('web_fotos/produs').push(), pid=id||ref.key;
+  wfSel.forEach((z,k)=>{ const {k:_,...d}=z; up['items/'+k]={...d,ts:Date.now()}; });
+  if(!id){ up.creado=Date.now(); up.por=quienSoy(); up.fecha=''; }
+  ref.update(up).then(()=>{ wfSel.clear(); wfProId=pid; wfCamId=null; wfVista='pro'; showToast(`✓ ${n} en la produ`); wfRender(); }).catch(wfErr);
+}
+function wfSet(pid,ruta,v){ if(!wfPuede()) return; db.ref(`web_fotos/produs/${pid}/${ruta}`).set(v).catch(wfErr); }
+function wfCambios(p){ return Object.entries(p.cambios||{}).sort((a,b)=>(a[1].o||0)-(b[1].o||0)); }
+function wfNuevoCambio(pid){ if(!wfPuede()) return; const r=db.ref(`web_fotos/produs/${pid}/cambios`).push(); r.set({o:Date.now()}).catch(wfErr); wfCamId=r.key; wfRender(); }
+function wfSubirCambio(pid,cid){ const l=wfCambios(wfPro[pid]||{}), i=l.findIndex(x=>x[0]===cid); if(i<1||!wfPuede()) return; db.ref(`web_fotos/produs/${pid}/cambios`).update({[cid+'/o']:l[i-1][1].o,[l[i-1][0]+'/o']:l[i][1].o}).catch(wfErr); }
+function wfQuitarPieza(pid,k){
+  if(!wfPuede()) return; const up={['items/'+k]:null};
+  wfCambios(wfPro[pid]||{}).forEach(([c,x])=>{ if(x.pz&&x.pz[k]) up[`cambios/${c}/pz/${k}`]=null; });
+  db.ref('web_fotos/produs/'+pid).update(up).catch(wfErr);
+}
+function wfBorrarProdu(pid){ if(!wfPuede()||!confirm('¿Borrar esta produ? Los colores vuelven a Próxima sesión y se pierden los cambios armados.')) return; wfProId=null; db.ref('web_fotos/produs/'+pid).remove().catch(wfErr); }
+function wfCerrar(pid,on){ if(!wfPuede()) return; wfCerrando=null; db.ref(`web_fotos/produs/${pid}/cerrada`).set(on?Date.now():null).then(()=>showToast(on?'✓ Produ cerrada':'Produ reabierta')).catch(wfErr); }
+function wfCombinar(pid,i,j){
+  const p=wfDatos.items[i], c=p&&(p.cols||[])[j]; if(!c||!wfPuede()) return;
+  const k=wfK(p.code,c.c), up={}, ya=((wfPro[pid]||{}).items||{})[k];
+  if(!ya) up['items/'+k]={code:p.code,name:p.name,c:c.c,s:c.s,u:c.u||'',ex:true,ref:wfEstado(p,c).e==='no',ts:Date.now()};
+  if(wfCamId&&((wfPro[pid]||{}).cambios||{})[wfCamId]) up[`cambios/${wfCamId}/pz/${k}`]=true;
+  if(Object.keys(up).length) db.ref('web_fotos/produs/'+pid).update(up).then(()=>showToast('✓ Sumada')).catch(wfErr);
+}
+function wfProHtml(){
+  const e=tsEsc, l=wfProLista(), ed=wfPuede();
+  if(!l.length) return '<div class="wf-r">Todavía no hay produs. Elegí colores en Próxima sesión y tocá "Nueva produ".</div>';
+  if(!wfPro[wfProId]) wfProId=(l.find(x=>!x[1].cerrada)||l[l.length-1])[0];
+  const pid=wfProId, p=wfPro[pid], cer=!!p.cerrada, edt=ed&&!cer, its=Object.entries(p.items||{}).sort((a,b)=>String(a[1].code).localeCompare(String(b[1].code))||(a[1].ts||0)-(b[1].ts||0)), cs=wfCambios(p);
+  if(!cs.some(c=>c[0]===wfCamId)) wfCamId=cs.length?cs[cs.length-1][0]:null;
+  const num=new Map(cs.map((c,i)=>[c[0],i+1])), en=k=>cs.filter(c=>c[1].pz&&c[1].pz[k]).map(c=>num.get(c[0])), sep=its.filter(x=>x[1].sep).length, fin=wfCerrando===pid;
+  let h=`<div class="wf-f">${l.map(([id,x])=>`<button type="button" class="wf-b${id===pid?' on':''}" onclick="wfProId='${id}';wfCamId=null;wfCerrando=null;wfRender()">${e(wfProNombre(x))}${x.cerrada?' · cerrada':''}</button>`).join('')}</div>
+    <div class="wf-r"><div class="wf-h">${e(wfProNombre(p))}<span>${sep} de ${its.length} separadas</span></div>
+      <div class="wf-f" style="margin:10px 0 0">${edt?`<label>Fecha <input type="date" value="${e(p.fecha||'')}" onchange="wfSet('${pid}','fecha',this.value)"></label>`:''}
+      <button type="button" class="wf-b on" onclick="wfImprimir('${pid}')">Imprimir</button><button type="button" class="wf-b" onclick="wfCopiarProdu('${pid}')">Copiar lista</button>
+      ${edt&&!fin?`<button type="button" class="wf-b" onclick="wfCerrando='${pid}';wfRender()">Cerrar produ</button><button type="button" class="wf-l" onclick="wfBorrarProdu('${pid}')">Borrar</button>`:''}${ed&&cer?`<button type="button" class="wf-b" onclick="wfCerrar('${pid}',false)">Reabrir</button>`:''}</div>
+      ${fin?`<div class="wf-q"><b>Marcá abajo lo que no se llegó a fotear</b> y confirmá. Eso vuelve a Próxima sesión.<div><button type="button" class="wf-b on" onclick="wfCerrar('${pid}',true)">Confirmar cierre</button><button type="button" class="wf-b" onclick="wfCerrando=null;wfRender()">Cancelar</button></div></div>`:''}</div>`;
+  if(!fin) h+=`<div class="wf-tt">Cambios${edt?`<button type="button" class="wf-b" onclick="wfNuevoCambio('${pid}')">+ Nuevo cambio</button>`:''}</div>${cs.length?'':'<div class="wf-r">Tocá "Nuevo cambio" y sumale prendas desde abajo.</div>'}
+    <div class="wf-cs">${cs.map(([cid,c],i)=>{ const pz=Object.keys(c.pz||{}).filter(k=>(p.items||{})[k]), on=edt&&cid===wfCamId;
+      return `<div class="wf-r${on?' act':''}"><div class="wf-h">Cambio ${i+1}${on?'<span>Sumando acá</span>':edt?`<button type="button" class="wf-l" style="padding:0" onclick="wfCamId='${cid}';wfRender()">Sumar acá</button>`:''}</div>
+        <div class="wf-g">${pz.map(k=>wfTile(p.items[k],`<div style="color:#5c5c5c">${e(p.items[k].name)}</div>${edt?`<button type="button" class="wf-l" onclick="wfSet('${pid}','cambios/${cid}/pz/${k}',null)">Sacar</button>`:''}`,'ch')).join('')||'<span style="font-size:13px;color:#5c5c5c">Sin prendas todavía</span>'}</div>
+        ${edt?`<input class="wf-nota" data-wf-txt type="text" aria-label="Accesorios y zapatos del cambio ${i+1}" placeholder="Accesorios, zapatos, notas" value="${e(c.nota||'')}" onchange="wfSet('${pid}','cambios/${cid}/nota',this.value.trim())">${i?`<button type="button" class="wf-l" style="display:inline" onclick="wfSubirCambio('${pid}','${cid}')">Subir</button> `:''}<button type="button" class="wf-l" style="display:inline;margin-left:10px" onclick="wfSet('${pid}','cambios/${cid}',null)">Borrar cambio</button>`:c.nota?`<div style="font-size:13px;margin-top:8px">${e(c.nota)}</div>`:''}</div>`; }).join('')}</div>`;
+  h+=`<div class="wf-tt">Prendas de la produ</div><div class="wf-r"><div class="wf-g">${its.map(([k,z])=>{ const n=en(k), ya=wfCamId&&n.includes(num.get(wfCamId));
+    return wfTile(z,`<div style="color:#5c5c5c">${e(z.code)} · ${e(z.name)}</div>${z.ex?'<span class="wf-e pe">Para combinar</span>':z.nuevo?'<span class="wf-e pe">Nuevo</span>':''}${n.length?`<div>Cambio ${n.join(', ')}</div>`:''}
+      ${fin?(z.ex?'':`<button type="button" class="wf-b${z.nl?' on':''}" aria-pressed="${!!z.nl}" onclick="wfSet('${pid}','items/${k}/nl',${z.nl?'null':'true'})">No se llegó</button>`):`${cer&&z.nl?'<span class="wf-e no">No se llegó</span>':''}
+      ${edt?`<label class="wf-sep"><input type="checkbox" ${z.sep?'checked':''} onchange="wfSet('${pid}','items/${k}/sep',this.checked||null)">Separada</label>${wfCamId&&!ya?`<button type="button" class="wf-b" onclick="wfSet('${pid}','cambios/${wfCamId}/pz/${k}',true)">Al cambio ${num.get(wfCamId)}</button>`:''}<button type="button" class="wf-l" onclick="wfQuitarPieza('${pid}','${k}')">Sacar de la produ</button>`:''}`}`); }).join('')||'Sin prendas.'}</div></div>`;
+  if(edt&&!fin){
+    const q=wfComb.trim().toLowerCase(), res=[];
+    if(q.length>1) wfDatos.items.some((x,i)=>{ if(x.pub) (x.cols||[]).forEach((c,j)=>{ if(c&&c.s>0&&res.length<18&&`${x.code} ${x.name} ${c.c}`.toLowerCase().includes(q)) res.push([x,c,i,j]); }); return res.length>=18; });
+    h+=`<div class="wf-tt">Sumar otra prenda para combinar</div><div class="wf-r"><input id="wf-comb" class="wf-nota" style="margin:0" type="search" aria-label="Buscar prenda para combinar" placeholder="Buscar en la tienda: código, nombre o color" value="${e(wfComb)}" oninput="wfComb=this.value;wfRender()">
+      <div class="wf-g">${res.map(([x,c,i,j])=>wfTile(c,`<div style="color:#5c5c5c">${e(x.code)} · ${e(x.name)}</div><button type="button" class="wf-b" onclick="wfCombinar('${pid}',${i},${j})">Sumar</button>`)).join('')||(q.length>1?'<span style="font-size:13px">No encontré nada con stock.</span>':'')}</div></div>`;
+  }
+  return h;
+}
+function wfCopiarProdu(pid){
+  const m=new Map(); Object.values((wfPro[pid]||{}).items||{}).forEach(z=>{ const o=m.get(z.code)||{code:z.code,name:z.name,nuevo:z.nuevo,cols:[]}; o.cols.push(z.c+(z.ex?' (para combinar)':'')); m.set(z.code,o); });
+  wfCopiar(wfProNombre(wfPro[pid]||{}).toUpperCase(),[...m.values()]);
+}
+// Hoja para llevar a la produ: los cambios con fotos y, al final, la lista para separar.
+function wfImprimir(pid){
+  const p=wfPro[pid]; if(!p) return;
+  const e=tsEsc, its=p.items||{}, cs=wfCambios(p).map(([,c])=>({nota:c.nota,pz:Object.keys(c.pz||{}).filter(k=>its[k])})).filter(c=>c.pz.length||c.nota), ks=Object.keys(its);
+  if(!ks.length){ showToast('La produ no tiene prendas'); return; }
+  const usados=new Set(cs.flatMap(c=>c.pz)), libres=ks.filter(k=>!usados.has(k)), orden=[...ks].sort((a,b)=>String(its[a].code).localeCompare(String(its[b].code)));
+  const pz=k=>{ const z=its[k]; return `<div class="p"><div class="f">${z.u?`<img src="${e(z.u)}">`:''}</div><div class="c"><i style="background:${wfHex(z.c)}"></i><b>${e(z.c)}</b></div><div>${e(z.name)}</div><small>${e(z.code)}${z.ref?' · la foto es de otro color':''}</small></div>`; };
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${e(wfProNombre(p))}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <style>@page{size:A4;margin:11mm}*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:12px/1.35 Inter,sans-serif;color:#111;max-width:190mm;margin:0 auto}
+  h1{font:700 20px Poppins,sans-serif}h2{font:600 15px Poppins,sans-serif;margin-bottom:7px;display:flex;justify-content:space-between}h2 span{width:16px;height:16px;border:1.5px solid #111;border-radius:3px}
+  .s{margin:2px 0 12px;color:#555}.k{border:1px solid #ccc;border-radius:8px;padding:10px;margin-bottom:10px;break-inside:avoid}.g{display:flex;flex-wrap:wrap;gap:10px}.p{width:112px;break-inside:avoid}.f{width:112px;height:142px;background:#f1f1f1;border-radius:6px;overflow:hidden}.f img{width:100%;height:100%;object-fit:cover}
+  .c{display:flex;align-items:center;gap:5px;margin-top:5px}.c i,td i{width:13px;height:13px;border-radius:50%;border:1px solid #888;flex:none;display:inline-block;vertical-align:-2px}small{color:#666}.n{margin-top:8px;border-top:1px solid #ddd;padding-top:6px}
+  table{width:100%;border-collapse:collapse;margin-top:6px}td,th{text-align:left;padding:5px 4px;border-bottom:1px solid #ddd}tr{break-inside:avoid}.q{width:15px;height:15px;border:1.5px solid #111;border-radius:3px;display:inline-block;text-align:center;line-height:12px;font-weight:600}
+  .b{padding:10px 0}.b button{font:600 14px Inter,sans-serif;padding:10px 18px;border-radius:40px;border:0;background:#416096;color:#fff}@media print{.b{display:none}}</style></head><body>
+  <div class="b"><button onclick="window.print()">Imprimir o guardar PDF</button></div>
+  <h1>BY NINA · ${e(wfProNombre(p))}</h1><div class="s">${cs.length} cambio${cs.length!==1?'s':''} · ${ks.length} prenda${ks.length!==1?'s':''}</div>
+  ${cs.map((c,i)=>`<div class="k"><h2>Cambio ${i+1}<span></span></h2><div class="g">${c.pz.map(pz).join('')}</div>${c.nota?`<div class="n"><b>Accesorios y notas:</b> ${e(c.nota)}</div>`:''}</div>`).join('')}
+  ${libres.length?`<div style="margin:14px 0"><h2>${cs.length?'Sin cambio asignado':'Prendas'}</h2><div class="g">${libres.map(pz).join('')}</div></div>`:''}
+  <div style="break-inside:auto;margin-top:14px"><h2>Para separar</h2><table><tr><th></th><th>Código</th><th>Prenda</th><th>Color</th><th>Cambio</th></tr>${orden.map(k=>{ const z=its[k], n=cs.map((c,i)=>c.pz.includes(k)?i+1:0).filter(Boolean).join(', '); return `<tr><td><span class="q">${z.sep?'✓':''}</span></td><td><b>${e(z.code)}</b></td><td>${e(z.name)}${z.ex?' (para combinar)':''}</td><td><i style="background:${wfHex(z.c)}"></i> ${e(z.c)}</td><td>${n}</td></tr>`; }).join('')}</table></div></body></html>`;
+  const w=window.open('','_blank'); if(!w){ showToast('El navegador bloqueó la ventana: permití ventanas emergentes'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
 }
 function logiToggleWebTienda(itemId,campo,slug,checked){
   if(campo!=='web_colores'&&campo!=='web_colores_may') return;
@@ -22284,405 +22370,8 @@ function renderHistorialArticulo(){
   cont.innerHTML=html;
 }
 
-// ---- 📸 Drop / fotos de la semana (dic 2026) ----
-// Lo que entró a Logística (fábrica y proveedores, solo By Nina — Mini Sur afuera) en los
-// últimos 15/20/30 días, una tarjeta por artículo, ordenado por fecha. Se eligen los colores
-// que van a la sesión de fotos y con esos (más prendas en stock de Tienda Nube, que trae el
-// dashboard en dashboard/productos) se arman los looks. Lo usan Ariel, Noelia y Caro.
-// Datos: fabrica_v5/drop/sel/{key} (colores elegidos) y fabrica_v5/drop/looks/{id}.
-const DROP_EDITORES=['ariel','noelia','caro'];
-let dropDias=20, dropOrigen='todo', dropFiltro='todos', dropBuscar='';
-let dropData={sel:{},looks:{}}, dropLookActual=null, dropPicked=null;
-let dropStockOpen=false, dropStockBuscar='', dropStockData=null, dropStockAct='', dropStockCargando=false;
-let dropVerFotografiados=false, dropSemanasAbiertas={}, dropFuente='stock', dropVerNoLlego=true;
-db.ref('fabrica_v5/drop').on('value',snap=>{
-  const v=snap.val()||{};
-  dropData={sel:v.sel||{},looks:v.looks||{}};
-  dropRefrescar();
-});
-function dropPuedeEditar(){ return DROP_EDITORES.includes(quienSoy()); }
-function dropVisible(){ const el=document.getElementById('tab-drop'); return !!el&&!el.classList.contains('hidden'); }
-function dropRefrescar(){ if(dropVisible()) renderDrop(); }
-function dropEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-function dropJs(v){ return dropEsc(String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
-function dropKey(code,color){ return (String(code||'').trim().toUpperCase()+'__'+String(color||'').trim().toUpperCase()).replace(/[.#$\[\]\/\s]/g,'_'); }
-function dropNum(n){ return (n||0).toLocaleString('es-AR'); }
-// Color aproximado para el puntito, según el nombre (los colores de la app no tienen hex).
-const DROP_HEX=[['negro','#1f1f1f'],['blanco','#fafafa'],['crudo','#efe6d4'],['natural','#efe6d4'],['hueso','#ece3d0'],['beige','#d8c3a5'],['arena','#d9c7a7'],['camel','#b88a57'],['nude','#e0bba5'],
-  ['chocolate','#5a3a2a'],['marron','#6b4a35'],['marrón','#6b4a35'],['café','#6b4a35'],['cafe','#6b4a35'],['visón','#a39184'],['vison','#a39184'],['topo','#8b7d74'],['gris','#9a9a9a'],['melange','#b5b5b5'],['plata','#c9c9c9'],
-  ['azul','#2c3e66'],['marino','#1f2a44'],['jean','#4b6487'],['celeste','#a9c7de'],['turquesa','#3fb4b4'],['verde','#6f8f5e'],['oliva','#7a7a45'],['militar','#5b5d3a'],['menta','#b6e0c8'],['salvia','#a7b59a'],
-  ['rosa','#e3b7bf'],['fucsia','#d63c8a'],['rojo','#b3261e'],['bordo','#6d1f2c'],['bordó','#6d1f2c'],['coral','#ef7d64'],['naranja','#e8833a'],['amarillo','#efd25c'],['mostaza','#c99a2e'],['manteca','#f3e3a6'],
-  ['lila','#c3b1e1'],['violeta','#7d5ba6'],['lavanda','#c9bfe6'],['dorado','#c8a34a'],['estampad','linear-gradient(135deg,#e3b7bf 50%,#a9c7de 50%)'],['rayad','repeating-linear-gradient(90deg,#fff 0 3px,#2c3e66 3px 5px)'],['print','linear-gradient(135deg,#e3b7bf 50%,#a9c7de 50%)']];
-function dropHex(nombre){ const n=String(nombre||'').toLowerCase(); const m=DROP_HEX.find(([k])=>n.includes(k)); return m?m[1]:'#cfc8bf'; }
-function dropDot(color){ return `<i class="dr-dot" style="background:${dropHex(color)}"></i>`; }
-// Foto del artículo en la app de fábrica (por código), por si la entrega de Logística no la tiene.
-function dropFotosFabrica(){
-  const m={};
-  Object.values(sectionsData||{}).forEach(sec=>Object.values((sec&&sec.items)||{}).forEach(it=>{
-    if(it&&it.code&&it.foto){ const k=String(it.code).trim().toUpperCase(); if(!m[k]) m[k]=it.foto; }
-  }));
-  return m;
-}
-// Una tarjeta por artículo (código) con todo lo que entró a Logística en la ventana elegida.
-function dropArticulos(dias){
-  const lim=dias===0?0:Date.now()-(dias||dropDias)*86400000;
-  const fotos=dropFotosFabrica();
-  const map={};
-  Object.entries(logiItemsData||{}).forEach(([id,it])=>{
-    if(!it||!(it.code||it.name)) return;
-    try{ if(logiEsMinisur(it)) return; }catch(e){}
-    const ts=listaEntFechaTs(it)||0; if(lim&&(!ts||ts<lim)) return;
-    const code=String(it.code||it.name).trim(), k=code.toUpperCase();
-    const a=map[k]||(map[k]={code,name:'',foto:'',ts:0,ult:null,entregas:[],origen:{},proveedor:'',cortes:{}});
-    if(!a.name&&it.name) a.name=it.name;
-    if(!a.foto&&it.foto) a.foto=it.foto;
-    a.entregas.push(it);
-    if(ts>=a.ts){ a.ts=ts; a.ult=it; }
-    if(it.origen==='proveedor'){ a.origen.proveedor=1; if(it.proveedor) a.proveedor=it.proveedor; }
-    else { a.origen.fabrica=1; if(it.numero_corte) a.cortes[String(it.numero_corte).replace(/^corte\s*/i,'').replace(/^#/,'').trim()]=1; }
-  });
-  return Object.values(map).map(a=>{
-    if(!a.foto) a.foto=fotos[a.code.toUpperCase()]||'';
-    // Unidades por color: entregas del taller/proveedor (sumando parciales). Las de estampado,
-    // terminación o plancha son las mismas prendas que vuelven: se usan solo si no hay otra.
-    const base=a.entregas.filter(it=>!it.proceso), usar=base.length?base:a.entregas;
-    const colores={};
-    usar.forEach(it=>Object.values(it.grilla||{}).forEach(f=>{
-      if(!f) return;
-      const c=String(f.color||'').trim()||'Sin color';
-      const u=((parseInt(f.ok)||0)+(parseInt(f.detalle)||0))||parseInt(f.contado)||parseInt(f.esperado)||0;
-      colores[c]=(colores[c]||0)+u;
-    }));
-    a.colores=Object.entries(colores).sort((x,y)=>y[1]-x[1]);
-    a.total=a.colores.reduce((s,[,u])=>s+u,0);
-    a.esProv=!!a.origen.proveedor&&!a.origen.fabrica;
-    return a;
-  }).sort((x,y)=>y.ts-x.ts);
-}
-function dropLunes(ts){ const d=new Date(ts); d.setHours(0,0,0,0); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d.getTime(); }
-const DROP_DIAS_SEM=['dom','lun','mar','mié','jue','vie','sáb'];
-function dropFechaDia(ts){ const d=new Date(ts); return `${DROP_DIAS_SEM[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}`; }
-function dropSemanaLabel(lun){
-  const hoyLun=dropLunes(Date.now()), sem=7*86400000;
-  if(lun===hoyLun) return 'Esta semana';
-  if(lun===hoyLun-sem) return 'Semana pasada';
-  return 'Semana del '+dropFechaDia(lun);
-}
-function dropLooksOrdenados(){
-  return Object.entries(dropData.looks||{}).sort((a,b)=>(a[1].creado||0)-(b[1].creado||0));
-}
-function dropLookActivo(){
-  const abiertos=dropLooksOrdenados().filter(([,l])=>!l.fotografiado&&!l.nollego);
-  if(dropLookActual&&dropData.looks[dropLookActual]&&!dropData.looks[dropLookActual].fotografiado&&!dropData.looks[dropLookActual].nollego) return dropLookActual;
-  dropLookActual=abiertos.length?abiertos[abiertos.length-1][0]:null;
-  return dropLookActual;
-}
-// Foto por código: entrega de Logística (cualquier fecha) o ficha de fábrica
-function dropFotoMapa(arts){
-  const m=dropFotosFabrica();
-  (arts||[]).forEach(a=>{ if(a.foto) m[a.code.toUpperCase()]=a.foto; });
-  return m;
-}
-// Nombre del look (por fotografiar o no se llegó) en el que está cada prenda elegida
-function dropLookDePieza(){
-  const m={};
-  dropLooksOrdenados().forEach(([,l])=>{ if(l.fotografiado) return; Object.values(l.piezas||{}).forEach(p=>{ if(p&&p.tipo==='drop'){ const k=dropKey(p.code,p.color); if(!m[k]) m[k]=(l.n||'Look')+(l.nollego?' · no se llegó':''); } }); });
-  return m;
-}
-function dropNoLlegoSel(k,v){
-  if(!dropPuedeEditar()||!dropData.sel[k]) return;
-  db.ref(`fabrica_v5/drop/sel/${k}`).update({nofoto:v||null,nofoto_ts:v?Date.now():null,nofoto_por:v?quienSoy():null});
-  if(dropPicked===k) dropPicked=null;
-}
-function dropNoLlegoLook(lid,v){
-  if(!dropPuedeEditar()) return;
-  db.ref(`fabrica_v5/drop/looks/${lid}`).update({nollego:v||null,nollego_ts:v?Date.now():null,nollego_por:v?quienSoy():null});
-  if(v&&dropLookActual===lid) dropLookActual=null;
-  if(v) showToast('Queda en "No se llegaron a fotear" para la próxima sesión');
-}
-function dropPiezasEnLooks(){
-  const s={};
-  Object.values(dropData.looks||{}).forEach(l=>{ if(l.fotografiado) return; Object.values(l.piezas||{}).forEach(p=>{ if(p&&p.tipo==='drop') s[dropKey(p.code,p.color)]=(s[dropKey(p.code,p.color)]||0)+1; }); });
-  return s;
-}
-
-function renderDrop(){
-  const cont=document.getElementById('drop-content'); if(!cont) return;
-  // Conservar el foco/cursor de los buscadores al redibujar
-  const ae=document.activeElement, aeId=ae&&ae.id&&ae.closest&&ae.closest('#drop-content')?ae.id:null;
-  const aeSel=aeId&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
-  const puede=dropPuedeEditar();
-  const todos=dropArticulos();
-  const q=dropBuscar.trim().toLowerCase();
-  let arts=todos.filter(a=>dropOrigen==='todo'||(dropOrigen==='proveedor'?a.esProv:!a.esProv));
-  if(q) arts=arts.filter(a=>[a.code,a.name,a.proveedor,Object.keys(a.cortes).join(' ')].some(v=>String(v||'').toLowerCase().includes(q)));
-  const elegidoArt=a=>a.colores.some(([c])=>dropData.sel[dropKey(a.code,c)]);
-  if(dropFiltro==='sin') arts=arts.filter(a=>!elegidoArt(a));
-  if(dropFiltro==='con') arts=arts.filter(elegidoArt);
-  const selTodos=Object.entries(dropData.sel||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
-  const selArr=selTodos.filter(([,s])=>!s.nofoto), selNoFoto=selTodos.filter(([,s])=>s.nofoto);
-  const enLooks=dropPiezasEnLooks();
-  const sinLook=selArr.filter(([k])=>!enLooks[k]).length;
-  const fotoDe=dropFotoMapa(todos);
-  const chip=(on,txt,fn)=>`<button class="dr-chip${on?' on':''}" onclick="${fn}">${txt}</button>`;
-  let h=`<div class="dr-wrap">
-  <div class="dr-filtros">
-    <span class="dr-lab">Entraron a Logística en los últimos</span>
-    ${[15,20,30].map(d=>chip(dropDias===d,d+' días',`dropDias=${d};renderDrop()`)).join('')}
-    <span class="dr-sep"></span>
-    ${chip(dropOrigen==='todo','Todo',"dropOrigen='todo';renderDrop()")}${chip(dropOrigen==='fabrica','Fábrica',"dropOrigen='fabrica';renderDrop()")}${chip(dropOrigen==='proveedor','Proveedor',"dropOrigen='proveedor';renderDrop()")}
-    <span class="dr-sep"></span>
-    ${chip(dropFiltro==='todos','Todos',"dropFiltro='todos';renderDrop()")}${chip(dropFiltro==='sin','Sin elegir',"dropFiltro='sin';renderDrop()")}${chip(dropFiltro==='con','Con colores elegidos',"dropFiltro='con';renderDrop()")}
-    <input type="text" id="drop-buscar" class="dr-input" placeholder="Buscar código, nombre o proveedor" value="${dropEsc(dropBuscar)}" oninput="dropBuscar=this.value;renderDrop()">
-  </div>
-  <div class="dr-mets">
-    <div class="dr-met"><div class="l">Artículos</div><div class="n">${arts.length}</div></div>
-    <div class="dr-met"><div class="l">Prendas</div><div class="n">${dropNum(arts.reduce((s,a)=>s+a.total,0))}</div></div>
-    <div class="dr-met"><div class="l">Colores elegidos</div><div class="n">${selArr.length}</div></div>
-    <div class="dr-met"><div class="l">Elegidos sin look</div><div class="n"${sinLook?' style="color:var(--warn-text)"':''}>${sinLook}</div></div>
-  </div>`;
-  if(!arts.length){
-    h+=`<div class="dr-vacio">No hay entregas de By Nina en Logística en los últimos ${dropDias} días${q||dropFiltro!=='todos'||dropOrigen!=='todo'?' con estos filtros':''}.</div>`;
-  }
-  // Agrupado por semana (de la entrega más reciente de cada artículo)
-  const grupos=[];
-  arts.forEach(a=>{ const l=dropLunes(a.ts); let g=grupos.find(x=>x.l===l); if(!g){ g={l,arts:[]}; grupos.push(g); } g.arts.push(a); });
-  grupos.forEach((g,gi)=>{
-    const abierta=dropSemanasAbiertas[g.l]!=null?dropSemanasAbiertas[g.l]:gi<2;
-    const nEl=g.arts.filter(elegidoArt).length;
-    h+=`<div class="dr-sem" onclick="dropSemanasAbiertas[${g.l}]=${!abierta};renderDrop()"><span>${abierta?'▾':'▸'} <b>${dropSemanaLabel(g.l)}</b> · ${g.arts.length} artículo${g.arts.length!==1?'s':''} · ${dropNum(g.arts.reduce((s,a)=>s+a.total,0))} prendas</span><span>${nEl} con colores elegidos</span></div>`;
-    if(!abierta) return;
-    h+=`<div class="dr-grid">${g.arts.map(a=>{
-      const est=a.ult?LISTA_ENT_EST_LABEL[logiEstadoColumna(a.ult)]||'':'';
-      const orig=a.esProv?`<span class="dr-org prov">Proveedor${a.proveedor?' · '+dropEsc(a.proveedor):''}</span>`:`<span class="dr-org fab">Fábrica${Object.keys(a.cortes).length?' · Corte '+dropEsc(Object.keys(a.cortes).join(', ')):''}</span>`;
-      const cols=a.colores.length?a.colores.map(([c,u])=>{
-        const k=dropKey(a.code,c), on=!!dropData.sel[k];
-        return `<button class="dr-sw${on?' on':''}" ${puede?`onclick="dropToggleColor('${dropJs(a.code)}','${dropJs(c)}')"`:'disabled'}>${dropDot(c)}${dropEsc(c)} <small>${dropNum(u)}</small>${on?' ✓':''}</button>`;
-      }).join(''):'<span class="dr-sub">Sin colores cargados en la grilla</span>';
-      return `<div class="dr-card${elegidoArt(a)?' sel':''}">
-        <div class="dr-foto">${a.foto?`<img src="${dropEsc(a.foto)}" loading="lazy" alt="">`:'<span>Sin foto</span>'}</div>
-        <div class="dr-cb">
-          ${orig}
-          <div class="dr-nom"><b>${dropEsc(a.code)}</b> · ${dropEsc(a.name)}</div>
-          <div class="dr-sub">${dropFechaDia(a.ts)} · ${dropNum(a.total)} u. · ${est}</div>
-          <div class="dr-cols">${cols}</div>
-        </div></div>`;
-    }).join('')}</div>`;
-  });
-
-  // ---- Elegidos para fotos ----
-  const act=dropLookActivo();
-  const actN=act&&dropData.looks[act]?dropData.looks[act].n:'';
-  h+=`<div class="dr-sec"><span><b>Elegidos para fotos</b> · ${selArr.length?'tocá una prenda y sumala al look':'elegí colores en las tarjetas de arriba'}</span><span>${selArr.length?(sinLook?sinLook+' sin look':'todos en algún look'):''}</span></div>`;
-  const lookDe=dropLookDePieza();
-  h+=`<div class="dr-pgrid">${selArr.map(([k,s])=>{
-    const f=s.foto||fotoDe[String(s.code||'').toUpperCase()]||'';
-    const ln=lookDe[k];
-    return `<div class="dr-pc${dropPicked===k?' pick':''}" ${puede?`onclick="dropPicked=dropPicked==='${dropJs(k)}'?null:'${dropJs(k)}';renderDrop()"`:''}>
-      <div class="dr-pc-f">${f?`<img src="${dropEsc(f)}" loading="lazy" alt="">`:dropDot(s.color)}</div>
-      <div class="dr-pc-t"><b>${dropEsc(s.code)}</b> ${dropEsc(String(s.name||'').split(' ').slice(0,3).join(' '))}<br>${dropDot(s.color)}${dropEsc(s.color)}<br>${ln?`<span class="dr-tg ok">${dropEsc(ln)}</span>`:'<span class="dr-tg sl">sin look</span>'}</div>
-      ${puede?`<span class="dr-x" title="Sacar de elegidos" onclick="event.stopPropagation();dropQuitarSel('${dropJs(k)}')">×</span>`:''}
-    </div>`;}).join('')}</div>`;
-  if(dropPicked&&dropData.sel[dropPicked]&&!dropData.sel[dropPicked].nofoto&&puede){
-    const ps=dropData.sel[dropPicked];
-    h+=`<div class="dr-pick-acc"><button class="dr-btn pri" onclick="dropSumarPicked()">Sumar ${dropEsc(ps.code)} ${dropEsc(ps.color)} al ${act?dropEsc(actN):'look nuevo'}</button><button class="dr-btn" style="color:#9B5C6B" onclick="dropNoLlegoSel('${dropJs(dropPicked)}',true)">No se llegó a fotear</button></div>`;
-  }
-
-  // ---- Looks ----
-  const looks=dropLooksOrdenados(), abiertos=looks.filter(([,l])=>!l.fotografiado&&!l.nollego), fotog=looks.filter(([,l])=>l.fotografiado), nollego=looks.filter(([,l])=>!l.fotografiado&&l.nollego);
-  h+=`<div class="dr-sec"><span><b>Looks</b> · ${abiertos.length} por fotografiar${nollego.length?' · '+nollego.length+' no se llegó':''}${fotog.length?' · '+fotog.length+' fotografiado'+(fotog.length!==1?'s':''):''}</span><span class="dr-acc">
-    ${puede?`<button class="dr-btn" onclick="dropStockOpen=!dropStockOpen;if(dropStockOpen&&dropFuente==='stock')dropCargarStock();renderDrop()">+ Prenda de stock / anterior</button><button class="dr-btn" onclick="dropNuevoLook()">+ Nuevo look</button>`:''}
-    <button class="dr-btn" onclick="dropListaSesion()">🖨 Lista de la sesión</button></span></div>`;
-  if(dropStockOpen&&puede) h+=dropStockHtml(act,actN);
-  const lookCard=([id,l])=>{
-    const pz=Object.entries(l.piezas||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
-    return `<div class="dr-look${id===act?' act':''}${l.fotografiado?' fot':''}" onclick="${l.fotografiado?'':`dropLookActual='${id}';renderDrop()`}">
-      <div class="dr-look-h">${puede&&!l.fotografiado?`<input class="dr-look-n" value="${dropEsc(l.n||'Look')}" onclick="event.stopPropagation()" onchange="dropRenombrar('${id}',this.value)">`:`<b>${dropEsc(l.n||'Look')}</b>`}<span class="dr-sub">${pz.length} prenda${pz.length!==1?'s':''}</span></div>
-      <div class="dr-look-fotos">${pz.length?pz.map(([,p])=>`<div class="dr-lf${p.tipo==='stock'||p.tipo==='anterior'?' stk':''}">${p.foto?`<img src="${dropEsc(p.foto)}" loading="lazy" alt="">`:dropDot(p.color)}</div>`).join(''):`<div class="dr-sub">${id===act?'Vacío — tocá prendas de Elegidos o sumá de stock':'Vacío'}</div>`}</div>
-      ${pz.map(([pid,p])=>`<div class="dr-lp">${dropDot(p.color)}<span><b>${dropEsc(p.code||'')}</b> ${dropEsc(p.name||'')} · ${dropEsc(p.color||'')}${p.tipo==='stock'?' <span class="dr-tag-stk">stock</span>':p.tipo==='anterior'?' <span class="dr-tag-stk">anterior</span>':''}</span>${puede&&!l.fotografiado?`<span class="dr-x" onclick="event.stopPropagation();dropQuitarPieza('${id}','${pid}')">×</span>`:''}</div>`).join('')}
-      ${puede?`<div class="dr-look-acc"><button class="dr-btn-sm" onclick="event.stopPropagation();dropFotografiado('${id}',${!l.fotografiado})">${l.fotografiado?'↩ Volver a por fotografiar':'✓ Fotografiado'}</button>${l.fotografiado?'':`<button class="dr-btn-sm del" onclick="event.stopPropagation();dropNoLlegoLook('${id}',true)">No se llegó</button>`}<button class="dr-btn-sm del" onclick="event.stopPropagation();dropBorrarLook('${id}')">Borrar</button></div>`:''}
-    </div>`;
-  };
-  h+=`<div class="dr-looks">${abiertos.map(lookCard).join('')||'<div class="dr-vacio">Todavía no hay looks. Elegí colores y tocá "+ Nuevo look".</div>'}</div>`;
-  const nNL=nollego.length+selNoFoto.length;
-  if(nNL){
-    h+=`<div class="dr-sem" onclick="dropVerNoLlego=!dropVerNoLlego;renderDrop()"><span>${dropVerNoLlego?'▾':'▸'} <b style="color:#9B5C6B">No se llegaron a fotear (${nNL})</b></span><span>quedan para la próxima sesión</span></div>`;
-    if(dropVerNoLlego){
-      const fecha=ts=>ts?' · sesión '+dropFechaDia(ts):'';
-      nollego.forEach(([id,l])=>{
-        const pz=Object.values(l.piezas||{}).sort((a,b)=>(a.ts||0)-(b.ts||0));
-        h+=`<div class="dr-nl-row">${pz.slice(0,5).map(p=>`<div class="dr-nl-img">${p.foto?`<img src="${dropEsc(p.foto)}" loading="lazy" alt="">`:dropDot(p.color)}</div>`).join('')}<span style="flex:1"><b>${dropEsc(l.n||'Look')}</b> · ${pz.length} prenda${pz.length!==1?'s':''}<span class="dr-sub">${fecha(l.nollego_ts)}</span></span>${puede?`<button class="dr-btn-sm" onclick="dropNoLlegoLook('${id}',false)">↩ Próxima sesión</button><button class="dr-btn-sm del" onclick="dropBorrarLook('${id}')">Borrar</button>`:''}</div>`;
-      });
-      selNoFoto.forEach(([k,s])=>{
-        const f=s.foto||fotoDe[String(s.code||'').toUpperCase()]||'';
-        h+=`<div class="dr-nl-row"><div class="dr-nl-img">${f?`<img src="${dropEsc(f)}" loading="lazy" alt="">`:dropDot(s.color)}</div><span style="flex:1"><b>${dropEsc(s.code)}</b> ${dropEsc(s.name||'')} · ${dropEsc(s.color)}<span class="dr-sub">${fecha(s.nofoto_ts)}</span></span>${puede?`<button class="dr-btn-sm" onclick="dropNoLlegoSel('${dropJs(k)}',false)">↩ Volver a elegidos</button><button class="dr-btn-sm del" onclick="dropQuitarSel('${dropJs(k)}')">Sacar</button>`:''}</div>`;
-      });
-    }
-  }
-  if(fotog.length){
-    h+=`<div class="dr-sem" onclick="dropVerFotografiados=!dropVerFotografiados;renderDrop()"><span>${dropVerFotografiados?'▾':'▸'} Fotografiados (${fotog.length})</span></div>`;
-    if(dropVerFotografiados) h+=`<div class="dr-looks">${fotog.slice().reverse().map(lookCard).join('')}</div>`;
-  }
-  h+=`</div>`;
-  cont.innerHTML=h;
-  if(aeId){ const el=document.getElementById(aeId); if(el){ el.focus(); if(aeSel&&el.setSelectionRange) try{ el.setSelectionRange(aeSel[0],aeSel[1]); }catch(e){} } }
-}
-
-// ---- Acciones ----
-function dropToggleColor(code,color){
-  if(!dropPuedeEditar()) return;
-  const k=dropKey(code,color);
-  if(dropData.sel[k]){ dropQuitarSel(k); return; }
-  const a=dropArticulos().find(x=>x.code===code)||{};
-  db.ref(`fabrica_v5/drop/sel/${k}`).set({code,color,name:a.name||'',foto:a.foto||'',proveedor:a.esProv?(a.proveedor||''):'',ts:Date.now(),por:quienSoy()});
-}
-function dropQuitarSel(k){
-  if(!dropPuedeEditar()) return;
-  const s=dropData.sel[k];
-  const upd={[`fabrica_v5/drop/sel/${k}`]:null};
-  // Si estaba en looks todavía no fotografiados, sale también de ahí
-  if(s) Object.entries(dropData.looks||{}).forEach(([lid,l])=>{ if(l.fotografiado) return;
-    Object.entries(l.piezas||{}).forEach(([pid,p])=>{ if(p&&p.tipo==='drop'&&dropKey(p.code,p.color)===k) upd[`fabrica_v5/drop/looks/${lid}/piezas/${pid}`]=null; }); });
-  if(dropPicked===k) dropPicked=null;
-  db.ref().update(upd);
-}
-function dropNuevoLook(){
-  if(!dropPuedeEditar()) return null;
-  const n='Look '+(Object.keys(dropData.looks||{}).length+1);
-  const ref=db.ref('fabrica_v5/drop/looks').push();
-  ref.set({n,creado:Date.now(),por:quienSoy(),fotografiado:false});
-  dropLookActual=ref.key;
-  return ref.key;
-}
-function dropAgregarPieza(pieza){
-  let lid=dropLookActivo();
-  if(!lid) lid=dropNuevoLook();
-  if(!lid) return;
-  const l=dropData.looks[lid];
-  if(l&&Object.values(l.piezas||{}).some(p=>p&&p.tipo===pieza.tipo&&dropKey(p.code||p.name,p.color)===dropKey(pieza.code||pieza.name,pieza.color))){ showToast('Ya está en ese look'); return; }
-  db.ref(`fabrica_v5/drop/looks/${lid}/piezas`).push({...pieza,ts:Date.now(),por:quienSoy()});
-  showToast(`✓ Sumado al ${(l&&l.n)||'look'}`);
-}
-function dropSumarPicked(){
-  const s=dropData.sel[dropPicked]; if(!s) return;
-  dropAgregarPieza({tipo:'drop',code:s.code||'',name:s.name||'',color:s.color||'',foto:s.foto||''});
-  dropPicked=null; renderDrop();
-}
-function dropQuitarPieza(lid,pid){ if(dropPuedeEditar()) db.ref(`fabrica_v5/drop/looks/${lid}/piezas/${pid}`).remove(); }
-function dropRenombrar(lid,n){ if(dropPuedeEditar()) db.ref(`fabrica_v5/drop/looks/${lid}/n`).set(String(n||'').trim()||'Look'); }
-function dropFotografiado(lid,v){
-  if(!dropPuedeEditar()) return;
-  db.ref(`fabrica_v5/drop/looks/${lid}`).update({fotografiado:v,fotografiado_ts:v?Date.now():null,fotografiado_por:v?quienSoy():null,nollego:null,nollego_ts:null,nollego_por:null});
-  if(v&&dropLookActual===lid) dropLookActual=null;
-}
-function dropBorrarLook(lid){
-  if(!dropPuedeEditar()) return;
-  const l=dropData.looks[lid]; if(!l) return;
-  if(!confirm(`¿Borrar ${l.n||'el look'}? Las prendas siguen en Elegidos.`)) return;
-  db.ref(`fabrica_v5/drop/looks/${lid}`).remove();
-  if(dropLookActual===lid) dropLookActual=null;
-}
-
-// ---- Prendas en stock (Tienda Nube, vía el dashboard) ----
-function dropCargarStock(){
-  if(dropStockData||dropStockCargando) return;
-  dropStockCargando=true;
-  Promise.all([db.ref('dashboard/productos').once('value'),db.ref('dashboard/actualizado').once('value')]).then(([p,a])=>{
-    const v=p.val()||[];
-    dropStockData=(Array.isArray(v)?v:Object.values(v)).filter(x=>x&&x.producto);
-    dropStockAct=a.val()||'';
-  }).catch(()=>{ dropStockData=[]; showToast('No se pudo leer el stock de Tienda Nube'); })
-    .finally(()=>{ dropStockCargando=false; renderDrop(); });
-}
-function dropStockCodigo(p){
-  const skus=(p.variantes||[]).map(v=>String(v&&v.sku||'').trim()).filter(Boolean);
-  if(!skus.length) return '';
-  let pre=skus[0]; skus.forEach(s=>{ while(pre&&!s.startsWith(pre)) pre=pre.slice(0,-1); });
-  pre=pre.replace(/[-_\s.\/]+$/,'');
-  return pre.length>=3?pre:'';
-}
-function dropStockHace(iso){
-  const t=Date.parse(iso||''); if(!t) return '';
-  const h=Math.round((Date.now()-t)/3600000);
-  return h<1?'actualizado hace menos de 1 h':`actualizado hace ${h} h`;
-}
-function dropStockHtml(act,actN){
-  const viejas=dropFuente==='viejas';
-  let h=`<div class="dr-stk"><div class="dr-stk-h"><button class="dr-chip${!viejas?' on':''}" onclick="dropFuente='stock';dropCargarStock();renderDrop()">Stock Tienda Nube</button><button class="dr-chip${viejas?' on':''}" onclick="dropFuente='viejas';renderDrop()">Anteriores (Logística)</button><input type="text" id="drop-stock-buscar" class="dr-input" style="flex:1" placeholder="${viejas?'Buscar prendas anteriores por código o nombre':'Buscar en stock por código o nombre'}" value="${dropEsc(dropStockBuscar)}" oninput="dropStockBuscar=this.value;renderDrop()"><span class="dr-sub">${viejas?'Todo lo que pasó por Logística':'Tienda Nube'+(dropStockAct?' · '+dropStockHace(dropStockAct):'')}</span><button class="dr-btn-sm" onclick="dropStockOpen=false;renderDrop()">Cerrar</button></div>`;
-  if(viejas) return h+dropViejasHtml(act,actN)+`</div>`;
-  if(dropStockCargando||!dropStockData) return h+`<div class="dr-sub" style="padding:8px 0">Cargando stock…</div></div>`;
-  const q=dropStockBuscar.trim().toLowerCase();
-  if(q.length<2) return h+`<div class="dr-sub" style="padding:8px 0">Escribí al menos 2 letras. Se suma al ${act?dropEsc(actN):'look nuevo'}.</div></div>`;
-  const res=dropStockData.filter(p=>(p.stockTotal||0)>0&&[p.producto,dropStockCodigo(p),...(p.variantes||[]).map(v=>v&&v.sku)].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,25);
-  if(!res.length) return h+`<div class="dr-sub" style="padding:8px 0">Sin resultados con stock.</div></div>`;
-  h+=res.map(p=>{
-    const code=dropStockCodigo(p), idx=dropStockData.indexOf(p);
-    const cols=(p.stockPorColor||[]).map(c=>c.stock>0
-      ?`<button class="dr-sw" onclick="dropSumarStock(${idx},'${dropJs(c.color)}')">${dropDot(c.color)}${dropEsc(c.color)} <small>${dropNum(c.stock)} en stock</small></button>`
-      :`<span class="dr-sw off">${dropDot(c.color)}${dropEsc(c.color)} <small>sin stock</small></span>`).join('');
-    return `<div class="dr-stk-row"><div class="dr-stk-img">${p.imagen?`<img src="${dropEsc(p.imagen)}" loading="lazy" alt="">`:''}</div><div style="flex:1;min-width:0"><div class="dr-nom">${code?`<b>${dropEsc(code)}</b> · `:''}${dropEsc(p.producto)}</div><div class="dr-cols">${cols}</div></div></div>`;
-  }).join('');
-  return h+`<div class="dr-sub" style="margin-top:6px">Tocá un color para sumarlo al ${act?dropEsc(actN):'look nuevo'}.</div></div>`;
-}
-// Prendas anteriores: cualquier artículo de By Nina que pasó por Logística, sin límite de fecha.
-let dropViejasCache=null;
-function dropViejasHtml(act,actN){
-  const q=dropStockBuscar.trim().toLowerCase();
-  if(q.length<2) return `<div class="dr-sub" style="padding:8px 0">Escribí al menos 2 letras. Se suma al ${act?dropEsc(actN):'look nuevo'}.</div>`;
-  dropViejasCache=dropArticulos(0);
-  const res=dropViejasCache.map((a,i)=>({a,i})).filter(({a})=>[a.code,a.name,a.proveedor].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,25);
-  if(!res.length) return `<div class="dr-sub" style="padding:8px 0">Sin resultados.</div>`;
-  return res.map(({a,i})=>`<div class="dr-stk-row"><div class="dr-stk-img">${a.foto?`<img src="${dropEsc(a.foto)}" loading="lazy" alt="">`:''}</div><div style="flex:1;min-width:0"><div class="dr-nom"><b>${dropEsc(a.code)}</b> · ${dropEsc(a.name)}</div><div class="dr-sub">Última entrega ${a.ts?dropFechaDia(a.ts)+'/'+String(new Date(a.ts).getFullYear()).slice(2):'—'}${a.esProv&&a.proveedor?' · '+dropEsc(a.proveedor):''}</div><div class="dr-cols">${a.colores.map(([c])=>`<button class="dr-sw" onclick="dropSumarVieja(${i},'${dropJs(c)}')">${dropDot(c)}${dropEsc(c)}</button>`).join('')||'<span class="dr-sub">Sin colores cargados</span>'}</div></div></div>`).join('')
-    +`<div class="dr-sub" style="margin-top:6px">Tocá un color para sumarlo al ${act?dropEsc(actN):'look nuevo'}.</div>`;
-}
-function dropSumarVieja(i,color){
-  const a=dropViejasCache&&dropViejasCache[i]; if(!a) return;
-  dropAgregarPieza({tipo:'anterior',code:a.code,name:a.name||'',color,foto:a.foto||''});
-}
-function dropSumarStock(idx,color){
-  const p=dropStockData&&dropStockData[idx]; if(!p) return;
-  dropAgregarPieza({tipo:'stock',code:dropStockCodigo(p),name:p.producto||'',color,foto:p.imagen||''});
-}
-
-// ---- Lista de la sesión (imprimible / PDF) ----
-function dropListaSesion(){
-  const looks=dropLooksOrdenados().filter(([,l])=>!l.fotografiado&&!l.nollego);
-  if(!looks.length){ showToast('No hay looks por fotografiar'); return; }
-  const e=dropEsc;
-  const agg={};
-  looks.forEach(([,l])=>Object.values(l.piezas||{}).forEach(p=>{
-    const k=(p.tipo||'')+'|'+dropKey(p.code||p.name,p.color);
-    const a=agg[k]||(agg[k]={...p,looks:[]}); a.looks.push(l.n||'Look');
-  }));
-  const separar=Object.values(agg).sort((a,b)=>String(a.code||a.name).localeCompare(String(b.code||b.name)));
-  const hoy=new Date();
-  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sesión de fotos ${hoy.getDate()}/${hoy.getMonth()+1}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
-  <style>@page{size:A4;margin:12mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,sans-serif;color:#1a1714;font-size:12px}
-  h1{font-family:Poppins,sans-serif;font-size:20px;font-weight:600}.sub{color:#6b6560;margin:2px 0 14px}
-  .look{border:1px solid #e2ddd8;border-radius:10px;padding:10px;margin-bottom:10px;break-inside:avoid}
-  .look h2{font-family:Poppins,sans-serif;font-size:14px;font-weight:600;margin-bottom:8px}
-  .pz{display:flex;gap:10px;flex-wrap:wrap}.p{width:118px}.p .f{width:118px;height:150px;border-radius:6px;background:#f0ede9;overflow:hidden}.p img{width:100%;height:100%;object-fit:cover}
-  .p .t{margin-top:4px;line-height:1.35}.stk{display:inline-block;font-size:10px;padding:1px 6px;border-radius:10px;background:#f0ede9;color:#6b6560}
-  h3{font-family:Poppins,sans-serif;font-size:14px;font-weight:600;margin:16px 0 6px;break-before:auto}
-  table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2ddd8;padding:5px 4px;text-align:left;font-size:11.5px}th{color:#6b6560;font-weight:500}
-  .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:8px}.bar button{font:inherit;padding:6px 14px;border-radius:20px;border:1px solid #2d6a4f;background:#2d6a4f;color:#fff;cursor:pointer}
-  @media print{.bar{display:none}}</style></head><body>
-  <div class="bar"><button onclick="window.print()">Imprimir / guardar PDF</button></div>
-  <h1>BY NINA · Sesión de fotos</h1><div class="sub">${hoy.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})} · ${looks.length} look${looks.length!==1?'s':''} · ${separar.length} prendas</div>
-  ${looks.map(([,l])=>{ const pz=Object.values(l.piezas||{}).sort((a,b)=>(a.ts||0)-(b.ts||0));
-    return `<div class="look"><h2>${e(l.n||'Look')}</h2><div class="pz">${pz.map(p=>`<div class="p"><div class="f">${p.foto?`<img src="${e(p.foto)}">`:''}</div><div class="t"><b>${e(p.code||'')}</b> ${e(p.name||'')}<br>${e(p.color||'')}${p.tipo==='stock'?' <span class="stk">stock</span>':p.tipo==='anterior'?' <span class="stk">anterior</span>':''}</div></div>`).join('')||'<span class="sub">Sin prendas</span>'}</div></div>`; }).join('')}
-  <h3>Prendas a separar</h3>
-  <table><tr><th>Código</th><th>Prenda</th><th>Color</th><th>Origen</th><th>Looks</th></tr>
-  ${separar.map(p=>`<tr><td><b>${e(p.code||'—')}</b></td><td>${e(p.name||'')}</td><td>${e(p.color||'')}</td><td>${p.tipo==='stock'?'Stock':p.tipo==='anterior'?'Anterior':'Drop'}</td><td>${e(p.looks.join(', '))}</td></tr>`).join('')}</table>
-  </body></html>`;
-  const w=window.open('','_blank');
-  if(!w){ showToast('El navegador bloqueó la ventana — permití ventanas emergentes'); return; }
-  w.document.open(); w.document.write(html); w.document.close();
-}
-
 function ocultarTabsMenosActiva(activo){
-  ['tab-diseno','tab-fabrica','tab-talleres','tab-peque','tab-telas','tab-estampas','tab-logistica','tab-web','tab-costeo','tab-cortes','tab-comerc','tab-histart','tab-drop'].forEach(id=>{
+  ['tab-diseno','tab-fabrica','tab-talleres','tab-peque','tab-telas','tab-estampas','tab-logistica','tab-web','tab-costeo','tab-cortes','tab-comerc','tab-histart'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.classList.toggle('hidden', id!==activo);
   });
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
@@ -22711,11 +22400,6 @@ document.getElementById('tab-btn-telas').onclick=function(){
   this.classList.add('active');
   if(tsVista.modo!=='form') renderTelasStock();
 };
-document.getElementById('tab-btn-drop').onclick=function(){
-  ocultarTabsMenosActiva('tab-drop');
-  this.classList.add('active');
-  renderDrop();
-};
 document.getElementById('tab-btn-histart').onclick=function(){
   ocultarTabsMenosActiva('tab-histart');
   this.classList.add('active');
@@ -22735,7 +22419,7 @@ document.getElementById('tab-btn-web').onclick=function(){
   ocultarTabsMenosActiva('tab-web');
   this.classList.add('active');
   renderWebTab();
-  if(wfOn) wfCargar();
+  wfEntrar();
 };
 document.getElementById('tab-btn-comerc').onclick=function(){
   ocultarTabsMenosActiva('tab-comerc');

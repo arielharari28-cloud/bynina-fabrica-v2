@@ -16010,9 +16010,9 @@ function tdDivididos(){
     const a=idx>=0?e.articulos[idx]:(lc?costeoArtParaCodigo(e,x.it.code):null);
     const r=lc?{hayCosto:lc.hayCosto,costoU:lc.costoU}:(a?costeoArtCalc(e,idx,mapa):null);
     const precio=c=>lc?((lc.precios.find(p=>p.campo===c)||{}).p||0):(a?costeoPrecioArt(e,a,c):0);
-    const local=precio('precio_lista_local'), min=precio('precio_tn_minorista'), may=precio('precio_tn_mayorista');
-    const falta=[]; if(!r||!r.hayCosto) falta.push('costeo'); if(!local) falta.push('precio local'); if(!min) falta.push('precio TN minorista'); if(!may) falta.push('precio TN mayorista');
-    return {...x,ck,costoU:r&&r.hayCosto?r.costoU:0,local,min,may,falta,colores:tdColoresGrilla(x.it.grilla),comunicado:!!(comunicadosData[x.k]&&!comunicadosData[x.k].descartado),descartado:!!(comunicadosData[x.k]&&comunicadosData[x.k].descartado)};
+    const local=precio('precio_lista_local'), min=precio('precio_tn_minorista');
+    const falta=[]; if(!r||!r.hayCosto) falta.push('costeo'); if(!local) falta.push('precio local'); if(!min) falta.push('precio TN minorista');
+    return {...x,ck,costoU:r&&r.hayCosto?r.costoU:0,local,min,falta,colores:tdColoresGrilla(x.it.grilla),comunicado:!!(comunicadosData[x.k]&&!comunicadosData[x.k].descartado),descartado:!!(comunicadosData[x.k]&&comunicadosData[x.k].descartado)};
   }).sort((a,b)=>(a.it.fecha_cerrado||0)-(b.it.fecha_cerrado||0));
 }
 // Artículos de un corte (por N° de corte o por código), para mostrar foto y nombre en Mi día.
@@ -16138,7 +16138,7 @@ function tdComListaHtml(div){
     return `<label class="pq-f" style="cursor:${sinPrecio?'default':'pointer'}${x.descartado?';opacity:.55':''}"><input type="checkbox" class="${sinPrecio?'':'td-com'}" value="${e(x.k)}" ${sinPrecio?'disabled title="Cargá el precio para poder sumarlo a la imagen"':(tdComElegidos.has(x.k)?'checked':'')} onchange="tdComToggle(this)">${foto(x.it)}
         <div class="pq-b"><div class="pq-art">${e(x.it.name||'')} · ${e(x.it.code)}${x.comunicado?tag('ya avisado'):''}${x.descartado?tag('descartado'):''}</div>
         <div class="pq-sub">Finalizado ${e(fecha(x.it.fecha_cerrado))}${x.it.numero_corte?' · Corte '+e(tdNumCorte(x.it.numero_corte)):''}</div>
-        <div class="pq-sub">${x.colores.length?e(x.colores.join(', '))+' · ':''}Local ${x.local?costeoPesos(x.local):'—'} · TN min. ${x.min?costeoPesos(x.min):'—'} · TN may. ${x.may?costeoPesos(x.may):'—'}</div>
+        <div class="pq-sub">${x.colores.length?e(x.colores.join(', '))+' · ':''}Local ${x.local?costeoPesos(x.local):'—'} · TN min. ${x.min?costeoPesos(x.min):'—'}</div>
         ${sinPrecio?`<div class="pq-sub" style="color:var(--warn-text)">⚠️ Falta ${e(x.falta.join(', '))} — completalo para sumarlo a la imagen</div>`:''}</div>
         ${sinPrecio&&x.ck?`<button class="btn-sm" onclick="event.preventDefault();event.stopPropagation();cerrarMisPendientesYIr('costeo','${x.ck}',false)">Completar</button>`:''}
         ${x.descartado?`<button class="btn-sm" title="Volver a la lista" onclick="event.preventDefault();event.stopPropagation();tdComDescartar('${e(x.k)}',false)">↩︎ Recuperar</button>`
@@ -16179,10 +16179,10 @@ async function tdComArmar(){
     y+=36; c.fillStyle='#5f5e5a'; c.font='24px sans-serif'; c.fillText('Código '+x.it.code,cx+16,y);
     y+=32; c.font='22px sans-serif'; c.fillText(corta(x.colores.join(' · '),cw-32),cx+16,y);
     y+=22; c.strokeStyle='#e5e1d8'; c.beginPath(); c.moveTo(cx+16,y); c.lineTo(cx+cw-16,y); c.stroke();
-    const p3=[['Local',x.local],['Web min.',x.min],['Web may.',x.may]], pw=(cw-32)/3;
+    const p3=[['Local',x.local],['Web min.',x.min]], pw=(cw-32)/2;
     p3.forEach(([l,v],j)=>{ c.fillStyle='#5f5e5a'; c.font='20px sans-serif'; c.fillText(l,cx+16+j*pw,y+30); c.fillStyle='#2c2c2a'; c.font='bold 28px sans-serif'; c.fillText(plata(v),cx+16+j*pw,y+64); });
   });
-  const texto='Nuevos ingresos By Nina:\n'+sel.map(x=>`• ${x.it.name||''} · ${x.it.code}${x.colores.length?' · '+x.colores.join(', '):''} · Local ${plata(x.local)} · Web min. ${plata(x.min)} · Web may. ${plata(x.may)}`).join('\n');
+  const texto='Nuevos ingresos By Nina:\n'+sel.map(x=>`• ${x.it.name||''} · ${x.it.code}${x.colores.length?' · '+x.colores.join(', '):''} · Local ${plata(x.local)} · Web min. ${plata(x.min)}`).join('\n');
   let blob=null; try{ blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9)); }catch(err){}
   if(!blob){ showToast('Alguna foto no se pudo usar: se copió el texto'); }
   tdComPrevia={url:blob?URL.createObjectURL(blob):'',blob,texto,keys:sel.map(x=>x.k)};
@@ -18097,7 +18097,7 @@ function logiToggleWebColor(itemId,slug,checked){
 let comercSearch='';
 let comercFiltro='todos';
 function comercTodoOk(e){
-  return e.costoHecho&&e.preciosCount===3&&e.recAvellaneda!==false&&e.recDeposito!==false&&e.webOk!==false&&e.medidasOk;
+  return e.costoHecho&&e.preciosCount===2&&e.recAvellaneda!==false&&e.recDeposito!==false&&e.webOk!==false&&e.medidasOk;
 }
 function comercItemsFiltrados(){
   let items=Object.entries(logiItemsData||{}).filter(([id,it])=>it.estado==='cerrado'&&!it.sigue_a_estampado&&!logiEsMinisur(it));
@@ -18112,7 +18112,7 @@ function comercItemsFiltrados(){
       const e=comercEstadoItem(it);
       switch(comercFiltro){
         case 'costo': return !e.costoHecho;
-        case 'precio': return e.preciosCount<3;
+        case 'precio': return e.preciosCount<2;
         case 'avellaneda': return e.recAvellaneda===false;
         case 'deposito': return e.recDeposito===false;
         case 'web': return e.webOk===false;
@@ -18177,9 +18177,9 @@ function comercEstadoItem(it){
   // Manual, no calculado — lo tilda Ariel a mano cuando da por hecho el costo de este artículo.
   const costoHecho=!!it.costo_confirmado;
   const artC=costeoEntry?costeoArtParaCodigo(costeoEntry,it.code):null;
-  const preciosFuente = esProveedor ? it : (costeoEntry?{precio_lista_local:costeoPrecioArt(costeoEntry,artC,'precio_lista_local'),precio_tn_minorista:costeoPrecioArt(costeoEntry,artC,'precio_tn_minorista'),precio_tn_mayorista:costeoPrecioArt(costeoEntry,artC,'precio_tn_mayorista')}:{});
+  const preciosFuente = esProveedor ? it : (costeoEntry?{precio_lista_local:costeoPrecioArt(costeoEntry,artC,'precio_lista_local'),precio_tn_minorista:costeoPrecioArt(costeoEntry,artC,'precio_tn_minorista')}:{});
   // comerc_ok_precios / comerc_ok_web: Ariel lo dio por resuelto por fuera (ej. cargado directo en Ninox o en la web), nov 2026
-  const preciosCount=it.comerc_ok_precios?3:['precio_lista_local','precio_tn_minorista','precio_tn_mayorista'].filter(c=>preciosFuente[c]).length;
+  const preciosCount=it.comerc_ok_precios?2:['precio_lista_local','precio_tn_minorista'].filter(c=>preciosFuente[c]).length;
   const recAvellaneda = it.division_avellaneda!=null ? !!it.recibido_avellaneda : null;
   const recDeposito = it.division_deposito!=null ? !!it.recibido_deposito : null;
   const filas=Object.values(it.grilla||{});
@@ -18226,7 +18226,7 @@ function renderComercializarTab(){
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         <span onclick="event.stopPropagation();${currentUser==='ariel'?`setCostoConfirmado('${id}',${!it.costo_confirmado})`:`comercAbrirDetalle('${id}')`}">${comercChipHtml(e.costoHecho,'Costo')}</span>
-        <span onclick="event.stopPropagation();comercAbrirDetalle('${id}')">${comercChipHtml(e.preciosCount===3,'Precio venta',e.preciosCount<3?`${e.preciosCount}/3`:'')}</span>
+        <span onclick="event.stopPropagation();comercAbrirDetalle('${id}')">${comercChipHtml(e.preciosCount===2,'Precio venta',e.preciosCount<2?`${e.preciosCount}/2`:'')}</span>
         <span onclick="event.stopPropagation();comercAbrirDetalle('${id}')">${comercChipHtml(e.recAvellaneda,'Avellaneda')}</span>
         <span onclick="event.stopPropagation();comercAbrirDetalle('${id}')">${comercChipHtml(e.recDeposito,'Depósito')}</span>
         <span onclick="event.stopPropagation();comercAbrirDetalle('${id}')">${comercChipHtml(e.webOk,'Web',(e.coloresTotal&&!e.webOk)?`${e.coloresSubidos}/${e.coloresTotal}`:'')}</span>
@@ -18404,8 +18404,7 @@ function logiDetalleCajas(id,it,cerrado,totalOk,totalDetalle){
       <div class="ld-row"><span>Costo por prenda</span>${usd?`<b>${costoPesos?'$ '+costoPesos.toLocaleString('es-AR')+` <small style="font-weight:400;color:var(--text3)">(US$ ${fmtN(it.precio_taller)} × ${fmtN(it.cotizacion_costo)})</small>`:'<small style="color:var(--warn-text,#b45309)">Cargá la cotización para ver el costo en pesos</small>'}</b>`:`<span>$ ${inp('precio_costo',it.precio_taller?fmtN(it.precio_taller):'0')}</span>`}</div>
       <div class="ld-row"><span>Se le debe al proveedor</span><b style="color:var(--accent)">${it.precio_taller?sim+' '+fmtN(it.precio_taller*u)+' ('+u+' u.)':'—'}</b></div>
       <div class="ld-row"><span>Lista local</span><span>$ ${inp('precio_lista_local','—')}</span></div>
-      <div class="ld-row"><span>TN minorista</span><span>$ ${inp('precio_tn_minorista','—')}</span></div>
-      <div class="ld-row"><span>TN mayorista</span><span>$ ${inp('precio_tn_mayorista','—')}</span></div>`})():`<div class="ld-row"><span>Precio taller</span><span>${(pqPlata&&it.precio_taller)
+      <div class="ld-row"><span>TN minorista</span><span>$ ${inp('precio_tn_minorista','—')}</span></div>`})():`<div class="ld-row"><span>Precio taller</span><span>${(pqPlata&&it.precio_taller)
         ? `<b>$ ${Number(it.precio_taller).toLocaleString('es-AR')}</b> / u. ${it.facturado_cta_cte?'':(it.precio_solicitud?`<small style="color:#b8860b">⏳ pediste $${Number(it.precio_solicitud.valor).toLocaleString('es-AR')}</small>`:`<button class="btn-sm" onclick="listaEntEditarPrecio('logistica','${id}');setTimeout(()=>logiRenderDetail('${id}'),400)">📝 Pedir cambio</button>`)}`
         : `$ <input type="number" value="${it.precio_taller||''}" placeholder="0" style="width:80px;border:1px solid var(--border);border-radius:6px;padding:4px 6px;font-size:13px" onchange="logiSetPrecioTaller('${id}',this.value)"> / u.`}</span></div>
       <div class="ld-row"><span>Se le debe al taller</span><b style="color:var(--accent)">${it.precio_taller?'$ '+(it.precio_taller*u).toLocaleString('es-AR')+' ('+u+' u.)':'—'}</b></div>`}
@@ -18485,13 +18484,11 @@ function logiExtraCerradoHtml(id,it,cerrado){
         <span>💲 Costo: <strong>${costeoPrecio(costeoEntry).kg?'$'+costeoPrendaReal.toLocaleString('es-AR',{maximumFractionDigits:0})+'/prenda':'—'}</strong></span>
         ${campoPrecioLogi('precio_lista_local','Lista local',costeoEntry?costeoPrecioArt(costeoEntry,artCosteo,'precio_lista_local'):'')}
         ${campoPrecioLogi('precio_tn_minorista','TN minorista',costeoEntry?costeoPrecioArt(costeoEntry,artCosteo,'precio_tn_minorista'):'')}
-        ${campoPrecioLogi('precio_tn_mayorista','TN mayorista',costeoEntry?costeoPrecioArt(costeoEntry,artCosteo,'precio_tn_mayorista'):'')}
         <button class="btn-sm" onclick="event.stopPropagation();openCosteoDetail('${corteKeyCosteo}')" style="padding:2px 8px;font-size:11px">✏️ Editar en Costeo</button>
       </div>` : (it.origen==='proveedor' ? `<div class="logi-fecha" style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap;align-items:center">
         ${it.moneda_precio==='USD'?`<span>💲 Costo: <strong>${it.precio_costo?'$'+Number(it.precio_costo).toLocaleString('es-AR'):'falta cotización'}</strong> <small>(US$ ${Number(it.precio_taller||0).toLocaleString('es-AR')})</small></span>`:campoPrecioLogi2(id,'precio_costo','Costo',it.precio_costo)}
         ${campoPrecioLogi2(id,'precio_lista_local','Lista local',it.precio_lista_local)}
         ${campoPrecioLogi2(id,'precio_tn_minorista','TN minorista',it.precio_tn_minorista)}
-        ${campoPrecioLogi2(id,'precio_tn_mayorista','TN mayorista',it.precio_tn_mayorista)}
       </div>` : '')) : '';
       const dividioInfo = `<div class="logi-fecha" style="margin-top:4px">✅ Dividido${it.cerrado_por?' por '+USER_DISPLAY[it.cerrado_por]:''}${it.division_avellaneda!=null?` · Avellaneda: <strong>${it.division_avellaneda}</strong> · Depósito: <strong>${it.division_deposito||0}</strong>`:''}</div>`;
       // Recepción por destino: quien recibe físicamente en cada punto lo tilda acá — así queda
@@ -20698,7 +20695,7 @@ function costeoLisoCalc(e,lisoCode,mapa){
   const costoU=r.hayCosto?Math.max(0,r.costoU-est):0;
   const unidades=items.reduce((s,[,it])=>s+Object.values(it.grilla||{}).reduce((t,f)=>t+(parseInt(f.ok)||0)+(parseInt(f.detalle)||0),0),0);
   const lp=((e.lisos||{})[costeoLisoSlug(lisoCode)])||{};
-  const precios=['precio_lista_local','precio_tn_minorista','precio_tn_mayorista'].map(campo=>{
+  const precios=['precio_lista_local','precio_tn_minorista'].map(campo=>{
     const v=lp[campo]; const p=(v!=null&&v!=='')?numAr2(v):0;
     return {campo,p,margen:(p&&costoU)?(p-costoU)/p*100:null};
   });
@@ -20730,7 +20727,7 @@ function costeoLisoFichaHtml(e,key,lc,canEdit,inp,fila,sec,tag){
   const lv=lc.items[0];
   const restoU=lc.costoU;
   const preciosHtml=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${lc.precios.map(p=>{
-    const lbl={precio_lista_local:'Lista local',precio_tn_minorista:'TN minorista',precio_tn_mayorista:'TN mayorista'}[p.campo];
+    const lbl={precio_lista_local:'Lista local',precio_tn_minorista:'TN minorista'}[p.campo];
     const col=p.margen==null?'var(--text3)':(p.margen<COSTEO_MARGEN_MIN?'var(--warn-text)':'var(--green-text)');
     return `<div style="flex:1;min-width:150px;background:var(--surface2);border-radius:8px;padding:6px 10px">
       <div style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:4px">${lbl} ${canEdit?'$ '+inp(p.p||'',`setCosteoLisoCampo('${key}','${costeoEsc(lc.code)}','${p.campo}',this.value)`,90):(p.p?costeoPesos(p.p):'—')}</div>
@@ -21007,7 +21004,7 @@ function costeoArtCalcPropio(e,i,mapa){
   const total=costoTela+costoCol+costoAvios+costoOtros;
   const costoU=piezas?total/piezas:0;
   const costoUVenta=piezas?(total-costoMerma)/piezas:0;
-  const precios=['precio_lista_local','precio_tn_minorista','precio_tn_mayorista'].map(campo=>{
+  const precios=['precio_lista_local','precio_tn_minorista'].map(campo=>{
     const p=costeoPrecioArt(e,a,campo);
     return {campo,p,margen:(p&&costoUVenta)?(p-costoUVenta)/p*100:null};
   });
@@ -21554,7 +21551,7 @@ function renderCosteoDetail(){
       return fila(`${o.c.label}${t}`,canEdit?`$ ${inp(o.propio?a[o.c.key]:'',`setCosteoArtCampo('${key}',${i},'${o.c.key}',this.value)`,80,valor===''?'0':String(valor))}`:'',costeoPesos(o.unit)+' /u');
     }).join('');
     const preciosHtml=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${r.precios.map(p=>{
-      const lbl={precio_lista_local:'Lista local',precio_tn_minorista:'TN minorista',precio_tn_mayorista:'TN mayorista'}[p.campo];
+      const lbl={precio_lista_local:'Lista local',precio_tn_minorista:'TN minorista'}[p.campo];
       const col=p.margen==null?'var(--text3)':(p.margen<COSTEO_MARGEN_MIN?'var(--warn-text)':'var(--green-text)');
       return `<div style="flex:1;min-width:150px;background:var(--surface2);border-radius:8px;padding:6px 10px">
         <div style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:4px">${lbl} ${canEdit?'$ '+inp(a[p.campo]!=null&&a[p.campo]!==''?a[p.campo]:(p.p||''),`setCosteoArtCampo('${key}',${i},'${p.campo}',this.value)`,80):(p.p?costeoPesos(p.p):'—')}${pvTagAuto(a,p.campo)}</div>
@@ -21776,9 +21773,11 @@ function setCosteoAvioArticulo(key,avioIdx,code){
 }
 
 // ---- Precios de venta automáticos (nov 2026) ----
-// Al cargar la lista local: TN minorista = local × 1,5 y TN mayorista = local − 10%, redondeados a la centena.
+// Al cargar la lista local: TN minorista = local × 1,5, redondeado a la centena.
+// 23/12/2026 (Ariel): se sacó el precio mayorista de la app; va a tener otro formato. Lo ya cargado queda guardado en
+// precio_tn_mayorista, solo que no se muestra, no se calcula ni se pide.
 // Solo se completan si están en 0 o si los había puesto la app (campo_auto). Si se pisan a mano, quedan fijos.
-const PV_DERIVADOS={precio_tn_minorista:1.5,precio_tn_mayorista:0.9};
+const PV_DERIVADOS={precio_tn_minorista:1.5};
 function pvRedondeo(n){ return Math.round(n/100)*100; }
 function pvAutoDesdeLocal(obj,n,valorEf){
   const up={}; if(!(n>0)) return up;

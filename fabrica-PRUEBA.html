@@ -10010,7 +10010,7 @@ function renderRollosModal(){
       : `<select onchange="rollosUpdateField('${row.id}','color',this.value)" style="font-size:12px;padding:5px;border:1px solid var(--border);border-radius:6px">${colorOptsFor(row.color)}</select>`;
     return `<tr>
       <td><select class="rol-stock ${row.stockId?'en':''}" onchange="rollosElegirStock('${row.id}',this.value)" aria-label="Rollo del stock" title="${rStock?tsEsc(rStock.codigo+' · '+rStock.color):'Fuera de la app'}">${tsOpcionesRollo(row)}</select>
-        ${rStock?`<div class="rol-orig">${tsTelasDelCorte().length>1?`<b>${tsEsc(rStock.tela)}</b> · `:''}<b>${tsFmt(tsNum(rStock.inicial),2)} ${tsUnidadTxt(rStock.unidad)}</b> · ${tsEsc(rStock.codigo)} · ${tsEsc(rStock.color)}${rStock.numeroRemito?`<br>remito ${tsEsc(rStock.numeroRemito)}`:''}<br><b>Quedan ${tsFmt(rolQuedaDe(rStock),2)} ${tsUnidadTxt(rStock.unidad)}</b><br>${rolUsosHtml(rStock)}</div>`:`<div class="rol-orig" id="rol-fuera-${row.id}">${rolFueraHtml(row)}</div>`}</td>
+        ${rStock?`<div class="rol-orig">${tsTelasDelCorte().length>1?`<b>${tsEsc(rStock.tela)}</b>${rStock.proveedor?' · '+tsEsc(rStock.proveedor):''}<br>`:''}<b>${tsFmt(tsNum(rStock.inicial),2)} ${tsUnidadTxt(rStock.unidad)}</b> · ${tsEsc(rStock.codigo)} · ${tsEsc(rStock.color)}${rStock.numeroRemito?`<br>remito ${tsEsc(rStock.numeroRemito)}`:''}<br><b>Quedan ${tsFmt(rolQuedaDe(rStock),2)} ${tsUnidadTxt(rStock.unidad)}</b><br>${rolUsosHtml(rStock)}</div>`:`<div class="rol-orig" id="rol-fuera-${row.id}">${rolFueraHtml(row)}</div>`}</td>
       <td>${colorCell}</td>
       <td><input type="number" min="0" step="0.01" value="${row.kgmts}" placeholder="0" oninput="rollosUpdateField('${row.id}','kgmts',this.value)" aria-label="Arranca (kg o metros)" style="width:64px;padding:5px;font-size:12px;text-align:center;border:1px solid var(--border);border-radius:6px"><div id="rol-arr-${row.id}" style="margin-top:3px;max-width:120px">${rolArranqueHtml(row)}</div></td>
       <td><input type="number" min="0" value="${row.capas}" placeholder="0" oninput="rollosUpdateField('${row.id}','capas',this.value)" class="oc-capas-input" style="width:56px"></td>
@@ -10034,6 +10034,7 @@ function renderRollosModal(){
     ${(!coloresDisponibles.length&&!liquidar)?`<div class="oc-warn">⚠️ Este ítem todavía no tiene colores cargados en la orden de corte. Cargalos primero y después volvé acá.</div>`:''}
     <div class="oc-hint" style="margin-bottom:10px">En <strong>Rollo</strong> elegí el código del stock (T-0001…). Si el rollo no está en la app, dejá “Fuera de la app” y cargalo como siempre.${(!rollosCtx.largo||!rollosCtx.peso)&&rows.some(r=>r.stockId)?' ⚠️ Falta largo de capa o peso por metro: el stock no se va a poder descontar hasta que estén cargados.':''}</div>
     <div class="oc-hint" style="margin-bottom:10px">El <strong>usado</strong> se calcula solo: capas × largo de capa (${rollosCtx.largo||'—'}) × peso x metro (${rollosCtx.peso||'—'}). El <strong>sobrante</strong> es Kg/Mts del rollo menos lo usado${rollosCtx.colTarget?' y menos la collareta':''}. Si el rollo se terminó, tocá <strong>Terminó</strong>: no queda sobrante y lo que no cierra con las capas va a <strong>Sin explicar</strong> (cuenta como usado).</div>
+    ${(()=>{ const it=((sectionsData[rollosCtx.secId]||{}).items||{})[rollosCtx.itemId]; return it&&it.numero_corte&&!it.es_complemento?tceHtml(rollosCtx.secId,rollosCtx.itemId,it):''; })()}
     ${rollosFotoFichaHtml()}
     ${renderRollosResumenHtml()}
     <div class="oc-table-wrap">
@@ -10387,6 +10388,7 @@ function marcarCorteRealizado(secId,itemId){
       peso_metro:(grupo.peso_metro!==undefined&&grupo.peso_metro!==null&&grupo.peso_metro!=='')?grupo.peso_metro:'',
       tela:existente.tela||item.tela||item.tela_nombre||'',
       proveedor:existente.proveedor||item.proveedor||item.tela_proveedor||'',
+      telas_extra:Object.assign({},existente.telas_extra||{},...miembros.map(([,m])=>m.telas_extra||{})),
       avios:costeoAvios,
       precio_kg:existente.precio_kg||'',
       notas:existente.notas||''
@@ -13183,8 +13185,46 @@ function tsNorm(x){ return String(x||'').normalize('NFD').replace(/[\u0300-\u036
 // Telas de un artículo: la principal + las extra (un complemento puede salir de 2 telas en la misma tiza).
 function telasDeItem(it){ if(!it) return []; const l=[it.tela||it.tela_nombre||'',...Object.values(it.telas_extra||{}).map(t=>t&&t.tela)].map(t=>String(t||'').trim()).filter(Boolean);
   const vis=new Set(); return l.filter(t=>{const k=tsNorm(t); if(vis.has(k)) return false; vis.add(k); return true;}); }
-function tsTelasDelCorte(){ return telasDeItem((sectionsData[rollosCtx.secId]||{}).items?.[rollosCtx.itemId]); }
+function tsTelasDelCorte(){ const it=(sectionsData[rollosCtx.secId]||{}).items?.[rollosCtx.itemId]; return telasDeItem(it?{...it,telas_extra:tceDelCorte(it)}:it); }
 function tsTelaDelCorte(){ return tsTelasDelCorte().join(' / '); }
+// ===== Otras telas del corte (23/12/2026) =====
+// El corte tiene una tela base y se le pueden sumar otras (ej. la misma calidad comprada a otro proveedor),
+// sin unificar nombres: cada tela conserva su stock y su proveedor. Se guarda en telas_extra de TODOS los
+// artículos del mismo N° de corte y, si el corte ya está en Costeo, también en costeos/{corte}/telas_extra.
+const tcePuede=()=>['ariel','peque','noelia'].includes(quienSoy());
+function tceDelCorte(it){ if(!it) return {}; if(it.es_complemento||!it.numero_corte) return it.telas_extra||{};
+  return Object.assign({},...cmpArticulosDeCorte(it.numero_corte).map(a=>a.item.telas_extra||{}),it.telas_extra||{}); }
+function tceProvs(tela){ const n=tsNorm(tela), l=Object.values(tsData.rollos||{}).filter(r=>r&&tsNorm(r.tela)===n), vivos=l.filter(r=>r.estado!=='usado'&&r.estado!=='devuelto');
+  return [...new Set((vivos.length?vivos:l).map(r=>String(r.proveedor||'').trim()).filter(Boolean))].join(' / '); }
+function tceStockTxt(tela){ const n=tsNorm(tela); let q=0,c=0,u='kg'; Object.values(tsData.rollos||{}).forEach(r=>{ if(!r||tsNorm(r.tela)!==n||r.estado==='usado'||r.estado==='devuelto') return; const k=tsRestanteDe(r); if(k>0){ q+=k; c++; u=tsUnidadTxt(r.unidad); } });
+  return [tceProvs(tela),c?`${c} rollo${c===1?'':'s'} · ${tsFmt(q,2)} ${u}`:'sin stock'].filter(Boolean).join(' · '); }
+function tceRutas(it,k,val){ const up={}, ck=corteKeyFrom(String(it.numero_corte||''));
+  cmpArticulosDeCorte(it.numero_corte).forEach(a=>{ up[`fabrica_v5/sections/${a.secId}/items/${a.itemId}/telas_extra/${k}`]=val; });
+  if(ck&&(costeosData||{})[ck]) up[`fabrica_v5/costeos/${ck}/telas_extra/${k}`]=val;
+  return up; }
+function tceRefrescarRollos(){ const m=document.getElementById('modal-rollos'); if(m&&!m.classList.contains('hidden')) renderRollosModal(); }
+function tceAgregar(secId,itemId){ if(!tcePuede()) return; const it=((sectionsData[secId]||{}).items||{})[itemId]; if(!it) return;
+  const base=it.tela||it.tela_nombre||''; if(!base){ showToast('Primero cargá la tela base del corte'); return; }
+  const ya=new Set(telasDeItem({...it,telas_extra:tceDelCorte(it)}).map(tsNorm));
+  telaPicker('Otra tela del corte',(telasList||[]).filter(t=>!ya.has(tsNorm(t))),t=>{
+    db.ref().update(tceRutas(it,colK(t),{tela:t,por:currentUser,fecha:Date.now()})).catch(()=>showToast('✗ No se pudo guardar la tela'));
+    logActivity('Agregó otra tela al corte',`Corte ${it.numero_corte||''}: ${t}`); showToast(`✓ ${t} agregada al corte`); tceRefrescarRollos();
+  },{sub:tceStockTxt}); }
+function tceQuitar(secId,itemId,k){ if(!tcePuede()) return; const it=((sectionsData[secId]||{}).items||{})[itemId]; if(!it) return;
+  const t=tceDelCorte(it)[k]; if(!t) return; const ck=corteKeyFrom(String(it.numero_corte||'')), m=document.getElementById('modal-rollos');
+  const rs=[...cmpArticulosDeCorte(it.numero_corte).flatMap(a=>Object.values(a.item.rollos||{})),...Object.values(((gruposCorteData||{})[ck]||{}).rollos||{}),...Object.values(((costeosData||{})[ck]||{}).rollos||{}),...(m&&!m.classList.contains('hidden')?rollosCtx.rows:[])];
+  if(rs.some(r=>r&&r.stockId&&tsData.rollos[r.stockId]&&tsNorm(tsData.rollos[r.stockId].tela)===tsNorm(t.tela))){ showToast(`Hay rollos de ${t.tela} en este corte. Sacalos primero desde Rollos.`); return; }
+  db.ref().update(tceRutas(it,k,null)); logActivity('Quitó otra tela del corte',`Corte ${it.numero_corte||''}: ${t.tela}`); tceRefrescarRollos(); }
+function tceHtml(secId,itemId,item){
+  const base=item.tela||item.tela_nombre||'', extras=Object.entries(tceDelCorte(item)).filter(([,t])=>t&&t.tela), ed=tcePuede();
+  if(!base||(!ed&&!extras.length)) return '';
+  const fila=(t,der)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--border)"><span><b>${tsEsc(t)}</b> <small style="color:var(--text2)">${tsEsc(tceStockTxt(t))}</small></span>${der}</div>`;
+  return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px">
+    <div style="font-weight:800;color:#416096;font-size:13px;margin-bottom:4px">Telas del corte</div>
+    ${fila(base,'<span style="background:#e4edf4;color:#1f3f58;border-radius:20px;padding:2px 9px;font-weight:700">Base</span>')}
+    ${extras.map(([k,t])=>fila(t.tela,ed?`<button type="button" class="btn-sm" aria-label="Quitar ${tsEsc(t.tela)}" title="Quitar tela" onclick="event.stopPropagation();tceQuitar('${secId}','${itemId}','${k}')">✕</button>`:'')).join('')}
+    ${ed?`<button type="button" class="btn-sm" style="margin-top:6px;color:#416096;border-color:#416096" onclick="event.stopPropagation();tceAgregar('${secId}','${itemId}')">+ Agregar otra tela</button>`:''}
+  </div>`; }
 function tsRollosDeLaTela(excluirRowId){
   const telas=new Set(tsTelasDelCorte().map(tsNorm));
   const enUso=new Set(rollosCtx.rows.filter(x=>x.id!==excluirRowId&&x.stockId).map(x=>x.stockId));
@@ -13213,7 +13253,7 @@ function tsOpcionesRollo(row){
   const propias=tsRollosDeLaTela(row.id);
   const actual=row.stockId&&tsData.rollos[row.stockId]&&!propias.some(([id])=>id===row.stockId)?[[row.stockId,tsData.rollos[row.stockId]]]:[];
   const varias=tsTelasDelCorte().length>1;
-  const opt=([id,r])=>`<option value="${id}" ${row.stockId===id?'selected':''}>${varias?tsEsc(r.tela)+' · ':''}${tsEsc(tsEtiquetaRollo(r,true,rolQuedaDe(r)))}</option>`;
+  const opt=([id,r])=>`<option value="${id}" ${row.stockId===id?'selected':''}>${varias?tsEsc((r.proveedor?r.proveedor+' · ':'')+r.tela)+' · ':''}${tsEsc(tsEtiquetaRollo(r,true,rolQuedaDe(r)))}</option>`;
   const lista=[...actual,...propias];
   return `<option value="" ${!row.stockId?'selected':''}>Fuera de la app</option>`
     +(lista.length?lista.map(opt).join(''):`<option disabled>Sin rollos de ${tsEsc(tsTelaDelCorte()||'esta tela')} en stock</option>`);
@@ -13226,7 +13266,7 @@ function rollosPickerHtml(){
   const lista=tsRollosDeLaTela(null);
   const sel=rollosCtx.pickSel||new Set();
   const varias=tsTelasDelCorte().length>1;
-  const porColor={}; lista.forEach(([id,r])=>{ const g=varias?`${r.tela} · ${r.color}`:r.color; (porColor[g]||(porColor[g]=[])).push([id,r]); });
+  const porColor={}; lista.forEach(([id,r])=>{ const g=varias?`${r.color} · ${r.tela}${r.proveedor?' ('+r.proveedor+')':''}`:r.color; (porColor[g]||(porColor[g]=[])).push([id,r]); });
   return `<div style="border:1px solid var(--accent);border-radius:10px;padding:10px;margin-top:8px;background:var(--accent-bg)">
     <div style="font-weight:700;font-size:13px;margin-bottom:6px">Rollos de ${tsEsc(tsTelaDelCorte()||'esta tela')} en stock — tildá los que se van a usar</div>
     ${lista.length?Object.entries(porColor).map(([color,arr])=>`<div style="margin:6px 0 2px;font-size:12px;font-weight:700">${tsEsc(color)}${tsColorOrdenPara(arr[0][1].color)?'':' <span style="color:#9a3412;font-weight:600">(no está en la orden de corte)</span>'}</div>
@@ -14308,7 +14348,7 @@ function colStripHtml(secId,itemId,item,sec){
     </div>`;
     return caja(`${telasBox}<div style="font-weight:700;margin-bottom:6px">🎨 ${cmpEsc((item.complemento_de&&item.complemento_de.que)||'Complemento')} por color base${telas.length>1?' (lo que ve el cortador)':''}</div>${colCombHtml(secId,itemId,'combinacion',item.combinacion,bases,tela,'el complemento',telas)}`);
   }
-  return ''; // en el corte normal la collareta va dentro del bloque "Cuello / collareta" (ccBloqueBase)
+  return tceHtml(secId,itemId,item); // otras telas del corte; la collareta va dentro del bloque "Cuello / collareta" (ccBloqueBase)
 }
 function colCuerpoBaseHtml(secId,itemId,item){
   const c=item.collareta; if(!c) return '';
@@ -20940,11 +20980,43 @@ function costeoPrecio(e){
   const usd=!!(ult&&ult.moneda==='USD');
   const coti=numAr2(e.cotizacion_usd);
   const auto=ult?(usd?(coti?tsNum(ult.precio)*coti:0):tsNum(ult.precio)):0;
-  return {kg:manual||auto, manual:!!manual, ult, usd, coti, auto, faltaCoti:!manual&&usd&&!coti};
+  const multi=costeoPrecioTelas(e,ult,coti);
+  if(multi&&!multi.mezcla) return {kg:manual||multi.kg, manual:!!manual, ult, usd:multi.usd, coti, auto:multi.kg, faltaCoti:!manual&&multi.usd&&!coti, multi};
+  return {kg:manual||auto, manual:!!manual, ult, usd, coti, auto, faltaCoti:!manual&&usd&&!coti, mezcla:!!multi};
+}
+// Corte con más de una tela (23/12/2026): cada rollo se valúa al precio de SU remito y el precio x kg del corte
+// es el promedio según los kilos usados de cada uno. Solo si al corte se le agregó otra tela (telas_extra) y hay
+// rollos de 2 o más telas: el resto de los cortes sigue con la última compra. Si falta un precio, no se calcula.
+function costeoPrecioTelas(e,ultBase,coti){
+  if(!e.telas_extra||!Object.keys(e.telas_extra).length||typeof tsData==='undefined') return null;
+  const med=costeoMedidas(e), filas=[], telas=new Set(), uns=new Set(); let usd=false;
+  Object.values(e.rollos||{}).forEach(x=>{ if(!x) return;
+    const r=x.stockId?tsData.rollos[x.stockId]:null, tela=r?r.tela:(e.tela||''), rm=r&&r.remitoId?tsData.remitos[r.remitoId]:null;
+    const cant=Math.max(0,numAr2(x.kgmts)-costeoSobRollo(x,med).v); if(!(cant>0)) return;
+    const src=rm&&tsNum(rm.precio)>0?rm:(r&&tsNum(r.precio)>0?r:(r?tsUltimaCompra(tela):ultBase));
+    const esUsd=!!src&&src.moneda==='USD', orig=src?tsNum(src.precio):0, precio=esUsd?(coti?orig*coti:0):orig;
+    if(esUsd) usd=true; telas.add(tsNorm(tela)); if(r) uns.add(r.unidad==='m'?'m':'kg');
+    const prov=(r&&r.proveedor)||(!r?'fuera de la app':''), num=r?(r.numeroRemito||(rm&&rm.numero)||''):'';
+    const f=filas.find(y=>y.tela===tela&&y.prov===prov&&y.num===num&&y.precio===precio&&y.esUsd===esUsd);
+    if(f) f.cant+=cant; else filas.push({tela,prov,num,precio,esUsd,cant});
+  });
+  if(telas.size<2) return null;
+  const total=filas.reduce((s,f)=>s+f.cant,0), falta=filas.some(f=>!f.precio);
+  return {filas,total,usd,falta,mezcla:uns.size>1,unidad:uns.has('m')?'m':'kg',kg:falta||!total?0:filas.reduce((s,f)=>s+f.cant*f.precio,0)/total};
+}
+function costeoPrecioTelasHtml(e,key,canEdit,inp,p){
+  const m=p.multi,u=m.unidad;
+  return `<div style="margin-top:8px;font-size:12px;color:var(--text2)"><b>Precio por remito</b> (el corte tiene más de una tela)
+    ${m.filas.map(f=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--border)"><span><b>${costeoEsc(f.tela)}</b>${f.prov?' · '+costeoEsc(f.prov):''}${f.num?' · remito '+costeoEsc(f.num):''}</span><span style="white-space:nowrap">${costeoKg(f.cant,2)} ${u} × ${f.precio?costeoPesos(f.precio):`<span style="color:var(--warn-text)">${f.esUsd?'falta cotización':'falta precio'}</span>`}${f.precio?` = <b>${costeoPesos(f.cant*f.precio)}</b>`:''}</span></div>`).join('')}
+    <div style="margin-top:6px">${m.falta?'<span style="color:var(--warn-text)">⚠️ Falta el precio de una tela: hasta cargarlo no se calcula el promedio.</span>':`Promedio: <b>${costeoPesos(m.kg)}</b> por ${u}`}</div>
+    ${m.usd?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>Dólar $</span>${canEdit?inp(e.cotizacion_usd,`setCosteoCotizacion('${key}','cotizacion_usd',this.value)`,90,'cotización'):`<b>${p.coti?costeoPesos(p.coti):'—'}</b>`}</div>`:''}
+    ${canEdit?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="color:var(--text3)">Pisar a mano $</span>${inp(e.precio_kg,`setCosteoPrecioKg('${key}',this.value)`,90,'—')}${p.manual?` <button class="btn-sm" onclick="setCosteoPrecioKg('${key}','')">Volver al promedio</button>`:''}</div>`:''}
+  </div>`;
 }
 // Detalle del precio en Costeo: de qué compra sale, cotización si es en dólares, aviso si antes fue más caro y opción de pisarlo a mano.
 function costeoPrecioHtml(e,key,canEdit,inp){
   const p=costeoPrecio(e), ult=p.ult, u=ult?tsUnidadTxt(ult.unidad):'kg';
+  if(p.multi) return costeoPrecioTelasHtml(e,key,canEdit,inp,p);
   if(!ult){
     return `<div style="margin-top:6px;font-size:12px;color:var(--text3)">No hay remitos con precio de esta tela en el stock: el precio x kg se carga a mano arriba.${p.manual&&p.kg<100?` <span style="color:var(--warn-text)">⚠️ Está cargado $ ${String(e.precio_kg).replace('.',',')} por kg: revisá que no sea el peso x m.</span>`:''}</div>`;
   }
@@ -20960,7 +21032,7 @@ function costeoPrecioHtml(e,key,canEdit,inp){
       <span style="color:var(--text3)">Pisar a mano $</span>${inp(e.precio_kg,`setCosteoPrecioKg('${key}',this.value)`,90,'—')}
       ${p.manual?`<span style="color:var(--text3)">calculado: ${p.auto?costeoPesos(p.auto):'—'}</span> <button class="btn-sm" onclick="setCosteoPrecioKg('${key}','')">Volver al de la última compra</button>`:''}
     </div>`:'';
-  return `<div style="margin-top:8px;font-size:12px;color:var(--text2)">${origen}${coti}
+  return `<div style="margin-top:8px;font-size:12px;color:var(--text2)">${origen}${coti}${p.mezcla?'<div style="color:var(--warn-text);margin-top:4px">⚠️ El corte mezcla telas en kilos y en metros: no se puede promediar el precio. Cargalo a mano.</div>':''}
     ${mc?`<div style="background:var(--warn-bg);color:var(--warn-text);border-radius:8px;padding:6px 8px;margin-top:6px">⚠️ El ingreso del ${tsFechaCorta(mc.fecha)}${mc.numero?` (remito ${costeoEsc(mc.numero)})`:''} se pagó ${tsMoneda(mc.moneda,tsNum(mc.precio))} por ${u}, más caro que la última compra. Revisá si el precio está bien cargado.</div>`:''}
     ${manual}</div>`;
 }
@@ -21119,7 +21191,7 @@ function costeoQuitarRollo(key,rk){
 }
 function costeoRollosDisponibles(e){
   const enCorte=new Set(Object.values(e.rollos||{}).map(x=>x&&x.stockId).filter(Boolean));
-  return Object.entries(tsData.rollos||{}).filter(([id,r])=>r&&!enCorte.has(id)&&(!e.tela||tsNorm(r.tela)===tsNorm(e.tela))&&tsRestanteDe(r)>0.05&&!Object.values(r.usos||{}).some(u=>u&&u.pendiente))
+  return Object.entries(tsData.rollos||{}).filter(([id,r])=>r&&!enCorte.has(id)&&(!e.tela||telasDeItem(e).some(t=>tsNorm(t)===tsNorm(r.tela)))&&tsRestanteDe(r)>0.05&&!Object.values(r.usos||{}).some(u=>u&&u.pendiente))
     .sort((a,b)=>String(a[1].codigo||'').localeCompare(String(b[1].codigo||'')));
 }
 function costeoAgregarRolloHtml(key,e,med){
@@ -21252,7 +21324,7 @@ function renderCosteoDetail(){
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Tela del corte</b>${costeoCtrlChip(key,e)}${costeoFichaHtml(e)}
         ${canEdit?txt(e.tela||'',`setCosteoTela('${key}',this.value)`,'Tela')+txt(e.proveedor||'',`setCosteoProveedor('${key}',this.value)`,'Proveedor'):`<span style="color:var(--text2)">${costeoEsc(e.tela||'Sin especificar')}${e.proveedor?' · '+costeoEsc(e.proveedor):''}</span>`}</div>
-      <div style="display:flex;gap:6px;align-items:center">${(()=>{const p=costeoPrecio(e);return p.ult?`Precio x kg <b>${p.kg?costeoPesos(p.kg):'—'}</b>${p.manual?tag('manual','var(--warn-bg)','var(--warn-text)'):tag('última compra')}`:`Precio x kg $ ${canEdit?inp(e.precio_kg,`setCosteoPrecioKg('${key}',this.value)`,90):'<b>—</b>'}`;})()}
+      <div style="display:flex;gap:6px;align-items:center">${(()=>{const p=costeoPrecio(e);return p.ult||p.multi?`Precio x kg <b>${p.kg?costeoPesos(p.kg):'—'}</b>${p.manual?tag('manual','var(--warn-bg)','var(--warn-text)'):tag(p.multi?'promedio por remito':'última compra')}`:`Precio x kg $ ${canEdit?inp(e.precio_kg,`setCosteoPrecioKg('${key}',this.value)`,90):'<b>—</b>'}`;})()}
         <button class="btn-sm" onclick="costeoRollosAbierto=!costeoRollosAbierto;renderCosteoDetail()">${costeoRollosAbierto?'Ocultar rollos ▴':'Ver rollos ▾'}</button></div>
     </div>
     ${costeoPrecioHtml(e,key,canEdit,inp)}

@@ -18009,6 +18009,15 @@ function wfArticulos(){
   return [...m.values()].map(o=>{ const s=wfDatos.S.get(o.k); return {...o,pub:pub.has(o.k),web:pub.get(o.k)||0,nina:s?(s.v||[]).reduce((x,v)=>x+(Number(v&&v[2])||0),0):0,temp:wfTemporada(o.code)}; });
 }
 function wfSesion(ps){ return ps.filter(p=>p.no.some(c=>c.s>=WF_SESION)).map(p=>({...p,ses:p.no.filter(c=>c.s>=WF_MINIMO)})); }
+// Artículos nuevos (con stock en Nina y sin publicar): van primero en la sesión, con todos los
+// colores del stock de Ninox y sin mínimo de unidades, porque sin fotos no se pueden publicar.
+function wfNuevos(ar){
+  return ar.filter(a=>!a.pub&&a.nina>0).map(a=>{
+    const m=new Map(); ((wfDatos.S.get(a.k)||{}).v||[]).forEach(v=>{ if(v&&Number(v[2])>0) m.set(v[0]||'Único',(m.get(v[0]||'Único')||0)+Number(v[2])); });
+    const cols=[...m].map(([c,s])=>({c,s})).sort((x,y)=>y.s-x.s);
+    return {...a,ses:cols};
+  }).filter(a=>a.ses.length).sort((a,b)=>b.nina-a.nina);
+}
 function wfMarcar(pid,colores,e){
   const p=wfDatos&&wfDatos.items.find(x=>String(x.id)===String(pid)); if(!p) return;
   const up={};
@@ -18018,9 +18027,9 @@ function wfMarcar(pid,colores,e){
 function wfToggle(id){ wfAbiertos.has(id)?wfAbiertos.delete(id):wfAbiertos.add(id); wfRender(); }
 function wfIrMedidas(code){ webFiltroEstado=''; const f=document.getElementById('web-filtro-estado'); if(f) f.value=''; webSearch=code; const b=document.getElementById('web-search'); if(b) b.value=code; wfVer(false); }
 function wfCopiarSesion(){
-  const l=wfSesion(wfFiltrar(wfProductos()));
+  const l=[...wfNuevos(wfFiltrar(wfArticulos())).map(a=>({...a,nuevo:true})),...wfSesion(wfFiltrar(wfProductos()))];
   if(!l.length){ showToast('No hay colores para la sesión'); return; }
-  const t='PARA FOTEAR\n'+l.map(p=>`${p.code} · ${p.name}: ${p.ses.map(c=>`${c.c} (${c.s})`).join(', ')}`).join('\n');
+  const t='PARA FOTEAR\n'+l.map(p=>`${p.nuevo?'NUEVO · ':''}${p.code} · ${p.name}: ${p.ses.map(c=>`${c.c} (${c.s})`).join(', ')}`).join('\n');
   navigator.clipboard.writeText(t).then(()=>showToast('✓ Lista copiada')).catch(()=>showToast('No se pudo copiar'));
 }
 function wfFiltrar(l){
@@ -18049,10 +18058,10 @@ function wfRender(){
   if(!wfDatos){ cont.innerHTML=`<div class="wf">${wfError?`<div class="wf-r">${tsEsc(wfError)} <button type="button" class="wf-l" onclick="wfCargar()">Reintentar</button></div>`:'<div class="loading">Cargando...</div>'}</div>`; return; }
   const e=tsEsc, foco=document.activeElement&&document.activeElement.id==='wf-busca'?document.activeElement.selectionStart:null;
   const ps=wfFiltrar(wfProductos()).map(p=>({...p,cols0:(wfDatos.items.find(x=>x.id===p.id)||{}).cols||[]})), ar=wfFiltrar(wfArticulos());
-  const falta=ps.filter(p=>p.no.length), perch=ps.filter(p=>p.pe.length), ses=wfSesion(ps);
+  const falta=ps.filter(p=>p.no.length), perch=ps.filter(p=>p.pe.length), ses=wfSesion(ps), nue=wfNuevos(ar);
   const sinPub=ar.filter(a=>!a.pub&&a.nina>0).sort((a,b)=>b.nina-a.nina), sinMed=ar.filter(a=>a.pub&&a.web>0&&!a.med).sort((a,b)=>b.web-a.web);
   const suma=(l,k)=>l.reduce((x,p)=>x+p[k].length,0), uni=(l,k)=>l.reduce((x,p)=>x+p[k].reduce((y,c)=>y+c.s,0),0);
-  const K=[['foto',suma(falta,'no'),'Colores sin su foto'],['ses',suma(ses,'ses'),'Próxima sesión'],['pub',sinPub.length,'Artículos sin publicar'],['med',sinMed.length,'Artículos sin medidas'],['pe',suma(perch,'pe'),'Colores solo con percha']];
+  const K=[['foto',suma(falta,'no'),'Colores sin su foto'],['ses',suma(ses,'ses')+suma(nue,'ses'),'Próxima sesión'],['pub',sinPub.length,'Artículos sin publicar'],['med',sinMed.length,'Artículos sin medidas'],['pe',suma(perch,'pe'),'Colores solo con percha']];
   let h='', nota='';
   const act=wfDatos.act?new Date(wfDatos.act).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'sin datos';
   const fila=(p,cols,ver)=>{ const ab=ver||wfAbiertos.has(String(p.id)), preg=ver?'':wfPreguntas(p);
@@ -18063,7 +18072,7 @@ function wfRender(){
   const vieja=p=>p.no.some(c=>c.d&&Date.now()-new Date(c.d+'T00:00:00').getTime()>WF_DEMORA*864e5);
   const fArt=(a,u,t,bt)=>`<div class="wf-r" style="display:flex;gap:12px;align-items:center">${a.foto?`<img loading="lazy" src="${e(a.foto)}" alt="" style="width:52px;height:66px;object-fit:cover;border-radius:8px">`:''}<div style="flex:1;min-width:0"><div class="wf-h">${e(a.code)} · ${e(a.name)}<span>${u} u.</span></div><span class="wf-e no">${t}</span></div>${bt}</div>`;
   if(wfVista==='foto'){ nota=`${uni(falta,'no')} unidades muestran la foto de otro color. Al cambiarla en Tienda Nube, sale sola.`; h=[...falta].sort((a,b)=>vieja(b)-vieja(a)||orden('no')(a,b)).map(p=>fila(p,porU(p.no))).join(''); }
-  if(wfVista==='ses'){ nota=`Artículos con algún color de ${WF_SESION} u. o más sin foto; van todos sus colores de ${WF_MINIMO} o más. ${uni(ses,'ses')} unidades. <button type="button" class="wf-b" onclick="wfCopiarSesion()">Copiar lista</button>`; h=[...ses].sort(orden('ses')).map(p=>fila(p,porU(p.ses),true)).join(''); }
+  if(wfVista==='ses'){ nota=`Primero lo nuevo sin publicar, con todos sus colores. De lo que ya está en la tienda, artículos con algún color de ${WF_SESION} u. o más sin foto, con todos sus colores de ${WF_MINIMO} o más. ${uni(ses,'ses')+uni(nue,'ses')} unidades. <button type="button" class="wf-b" onclick="wfCopiarSesion()">Copiar lista</button>`; h=nue.map(a=>`<div class="wf-r" style="display:flex;gap:12px">${a.foto?`<img loading="lazy" src="${e(a.foto)}" alt="" style="width:84px;height:106px;object-fit:cover;border-radius:8px">`:''}<div style="flex:1;min-width:0"><div class="wf-h">${e(a.code)} · ${e(a.name)}<span>${a.ses.reduce((x,c)=>x+c.s,0)} u.</span></div><span class="wf-e pe">Nuevo, sin publicar</span><div style="font-size:13.5px;line-height:1.6">${a.ses.map(c=>`${e(c.c)} (${c.s})`).join(' · ')}</div></div></div>`).join('')+[...ses].sort(orden('ses')).map(p=>fila(p,porU(p.ses),true)).join(''); }
   if(wfVista==='pe'){ nota='La foto muestra el color, pero en percha. Para mejorar cuando se pueda.'; h=[...perch].sort(orden('pe')).map(p=>fila(p,porU(p.pe))).join(''); }
   if(wfVista==='pub'){ nota='Finalizados en Logística, con stock en Nina, que no están en la tienda.'; h=sinPub.map(a=>fArt(a,a.nina,'Sin publicar','')).join(''); }
   if(wfVista==='med'){ nota='Publicados con stock y sin las medidas completas en la app. Pueden estar cargadas en Wigy.'; h=sinMed.map(a=>fArt(a,a.web,'Faltan medidas',`<button type="button" class="wf-b" onclick="wfIrMedidas('${e(String(a.code).replace(/['\\]/g,''))}')">Cargar</button>`)).join(''); }

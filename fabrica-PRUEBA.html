@@ -5284,6 +5284,7 @@ function buildRecorridoHtml(secId,itemId,item){
     if(e.estado!=='hecho'){
       const btns=[];
       if(puede&&hab&&e.estado!=='en_taller') btns.push(`<button class="btn-sm" onclick="event.stopPropagation();etapaSalida('${secId}','${itemId}','${id}')">📤 Salió</button>`);
+      if(e.taller&&salidaPuede(item)) btns.push(`<button class="btn-sm" onclick="event.stopPropagation();imprimirSalidaTaller('${secId}','${itemId}','${id}')">🖨 Salida</button>`);
       if(puede&&hab) btns.push(`<button class="btn-sm" onclick="event.stopPropagation();etapaEntrega('${secId}','${itemId}','${id}')">📥 Entregó</button>`);
       if(puede&&e.estado!=='en_taller') btns.push(`<button class="btn-sm rc-x" title="Quitar etapa" onclick="event.stopPropagation();etapaQuitar('${secId}','${itemId}','${id}')">✕</button>`);
       if(e.factura&&utPuedeEditarTaller()) btns.push(`<span class="rc-precio">$ <input type="number" min="0" step="0.01" value="${e.precio||''}" placeholder="/u" onclick="event.stopPropagation()" onchange="etapaPrecio('${secId}','${itemId}','${id}',this.value)"></span>`);
@@ -5294,7 +5295,7 @@ function buildRecorridoHtml(secId,itemId,item){
   const partes=[];
   etapasDe(item,'antes').forEach(x=>partes.push(etapaStep(x)));
   const ec=recorridoEstadoConfeccion(secId,item);
-  partes.push(step(ec,`🧵 Confección · <b>${etEsc(item.taller_corte||'sin taller')}</b>`,ec==='done'?'✓ entregó':ec==='now'?'en el taller':''));
+  partes.push(step(ec,`🧵 Confección · <b>${etEsc(item.taller_corte||'sin taller')}</b>`,ec==='done'?'✓ entregó':ec==='now'?'en el taller':'',item.taller_corte&&salidaPuede(item)?`<div class="rc-btns"><button class="btn-sm" onclick="event.stopPropagation();imprimirSalidaTaller('${secId}','${itemId}')">🖨 Salida</button></div>`:''));
   // Lo cargado a la forma vieja (pasos extra) se muestra en su lugar del recorrido.
   Object.entries(item.pasos_extra||{}).forEach(([pid,p])=>{ if(!p) return;
     const tilde=(puede&&secId===SEC_TALLER_TERMINACION)?`<div class="rc-btns"><button class="btn-sm" onclick="event.stopPropagation();togglePasoExtra('${secId}','${itemId}','${pid}')">${p.hecho?'↩ Destildar':'✓ Hecho'}</button></div>`:'';
@@ -6460,7 +6461,7 @@ function confirmarRetiroTaller(secId,itemId){
   const antesPend=etapasPendientes(item,'antes');
   if(antesPend.length){ showToast(`Antes de confección falta que vuelva: ${antesPend.map(([,e])=>`${etapaLabel(e)} (${e.taller})`).join(', ')}`); return; }
   // El complemento no lleva ficha/muestra/Ninox propios: va con su corte base.
-  const faltan=item.es_complemento?[]:[!item.taller_ficha_entregada?'Ficha entregada':null,!item.taller_muestra_entregada?'Muestra entregada':null,!item.taller_ninox_salida?'Salida en Ninox':null].filter(Boolean);
+  const faltan=item.es_complemento?[]:[!item.taller_ficha_entregada?'Ficha entregada':null,!item.taller_muestra_entregada?'Muestra entregada':null,!item[salidaCampo(item)]?(item.sin_modulo_ninox?'Salida impresa':'Salida en Ninox'):null].filter(Boolean);
   if(faltan.length){ showToast(`Falta completar antes de confirmar el retiro: ${faltan.join(', ')}`); return; }
   // Complementos: el corte base puede salir sin ellos (queda el aviso); el complemento va sí o sí
   // al mismo taller que su corte base.
@@ -6988,6 +6989,86 @@ function utMandarGuardarFechas(){
   showToast(`✅ ${n} fecha${n!==1?'s':''} guardada${n!==1?'s':''}`);
   setTimeout(utMandarRender,400);
 }
+// ===== Comprobante de salida a taller (24/12/2026, pedido de Ariel) =====
+// Reemplaza al que salía del módulo Fábrica de Ninox. Los cortes marcados cortados desde ese día llevan
+// sin_modulo_ninox: para confirmar el retiro piden "Salida impresa" en vez de "Salida en Ninox".
+function salidaCampo(it){ return it&&it.sin_modulo_ninox?'taller_salida_impresa':'taller_ninox_salida'; }
+function salidaPuede(it){ return utPuedeEditarTaller(it); }
+function salidaFichaUrl(it){ const u=String((it&&it.ficha_link)||'').trim(); return /^https?:\/\//i.test(u)?u:''; }
+function salidaBotonesHtml(secId,itemId,it){
+  if(!it||it.es_complemento||!it.taller_corte||!salidaPuede(it)) return '';
+  const u=salidaFichaUrl(it), b='border-radius:40px;padding:5px 12px;font-size:12px;border:1px solid #416096;white-space:nowrap;text-decoration:none;display:inline-block;cursor:pointer';
+  return `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px"><button style="${b};background:#416096;color:#fff" onclick="event.stopPropagation();imprimirSalidaTaller('${secId}','${itemId}')">🖨 Imprimir salida</button>${u?`<a style="${b};background:#fff;color:#416096" href="${utEsc(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir ficha</a>`:''}</div>`;
+}
+// Cantidades por color y talle: lo cortado (capas de los rollos × curva), no la orden de corte.
+function salidaFilas(it,etapa){
+  const tanda=etapa?grillaEntregaPlancha(etapa):null;
+  if(tanda) return Object.values(tanda);
+  let f=calcularGrillaEsperada(it);
+  if(!f.length){ const g=grupoCorteOf(it); if(g&&g.rollos) f=calcularGrillaEsperada({...it,rollos:g.rollos}); }
+  return f.filter(x=>x.esperado>0);
+}
+function salidaHojaHtml(it,etapa,numero,copia,ts){
+  const e=utEsc, filas=salidaFilas(it,etapa), d2=n=>String(n).padStart(2,'0'), d=new Date(ts);
+  const talles=tallesOrd([...new Set(filas.map(f=>f.talle))]), colores=[...new Set(filas.map(f=>f.color))];
+  const n=(c,t)=>filas.reduce((s,f)=>s+((c==null||f.color===c)&&(t==null||f.talle===t)?(f.esperado||0):0),0);
+  const avs=Object.values(it.avios||{}).filter(a=>a&&a.nombre);
+  const cmps=Object.values(it.complementos||{}).filter(c=>c&&c.numero);
+  const taller=etapa?etapa.taller:it.taller_corte, trabajo=etapa?etapaLabel(etapa).replace(/^\S+\s/,''):'Confección';
+  const fe=!etapa&&it.fecha_estimada_entrega_taller?it.fecha_estimada_entrega_taller.split('-').reverse().join('/'):'____ / ____ / ______';
+  const foto=it.foto?utMandarMini(it.foto).replace('w_180,h_225','w_400,h_500'):'';
+  const cks=['Muestra','Ficha',...avs.map(a=>`${a.nombre}${a.recibido?'':' (pendiente)'}`),...cmps.map(c=>`${c.que||'Complemento'} ${c.numero}`)];
+  return `<section class="hoja"><div class="barra"><span>Salida a taller</span><span>${numero?'N° '+String(numero).padStart(4,'0')+' · ':''}${d2(d.getDate())}/${d2(d.getMonth()+1)}/${d.getFullYear()}</span></div>
+  <div class="cab"><div class="logo">NINA</div><div class="g">${copia}</div></div>
+  <div class="art">${foto?`<img src="${e(foto)}">`:'<div class="sin">sin foto</div>'}<div>
+    <h1>${e(it.name||it.code||'')}</h1><div class="g">Corte ${e(it.numero_corte||'—')} · Código ${e(it.code||'—')}</div>
+    <p><span class="g">Taller</span><br><b>${e(taller||'')}</b></p><p><span class="g">Trabajo</span><br>${e(trabajo)}</p><p><span class="g">Fecha de entrega</span><br>${e(fe)}</p></div></div>
+  <table><tr class="h"><td>Color</td>${talles.map(t=>`<td>${e(t)}</td>`).join('')}<td>Total</td></tr>
+  ${colores.map(c=>`<tr><td>${e(c)}</td>${talles.map(t=>`<td>${n(c,t)||'—'}</td>`).join('')}<td><b>${n(c)}</b></td></tr>`).join('')}
+  <tr class="t"><td>Total</td>${talles.map(t=>`<td>${n(null,t)}</td>`).join('')}<td>${n()}</td></tr></table>
+  <div class="cks">${cks.map(c=>`<span>☐ ${e(c)}</span>`).join('')}</div>
+  <div class="obs"><span class="g">Observaciones</span><div></div><div></div></div>
+  <div class="fir"><div>Entregó (By Nina)</div><div>Retiró (firma y aclaración)</div></div></section>`;
+}
+async function imprimirSalidaTaller(secId,itemId,etapaId){
+  const it=sectionsData[secId]&&sectionsData[secId].items&&sectionsData[secId].items[itemId];
+  if(!it||!salidaPuede(it)) return;
+  const etapa=etapaId?(it.etapas||{})[etapaId]:null;
+  if(etapaId&&!etapa) return;
+  if(!salidaFilas(it,etapa).length){ showToast('No se puede armar la salida: faltan las capas por color o la curva del corte'); return; }
+  const w=window.open('','_blank'); // se abre antes de pedir el número: si no, el navegador la bloquea
+  if(!w){ showToast('El navegador bloqueó la ventana — permití ventanas emergentes'); return; }
+  w.document.write('<p style="font-family:sans-serif;padding:20px">Armando la salida…</p>');
+  const reg=etapa||it, ruta=`fabrica_v5/sections/${secId}/items/${itemId}${etapa?'/etapas/'+etapaId:''}`;
+  let numero=reg.salida_numero||null; const ts=reg.salida_fecha||Date.now();
+  if(!numero){
+    try{
+      const res=await Promise.race([db.ref('fabrica_v5/contadores/salida_taller').transaction(c=>(c||0)+1),new Promise((_,mal)=>setTimeout(()=>mal(new Error('sin conexión')),8000))]);
+      if(res&&res.committed) numero=res.snapshot.val();
+    }catch(err){ console.error(err); }
+    if(!numero){ w.close(); showToast('No se pudo numerar la salida. Revisá la conexión y probá de nuevo.'); return; }
+  }
+  const up={salida_numero:numero,salida_fecha:ts,salida_impresa_por:quienSoy()};
+  if(!etapa&&it.sin_modulo_ninox) up.taller_salida_impresa=true;
+  // Si el corte cambió de etapa mientras tanto, no se escribe en el lugar viejo (dejaría una tarjeta fantasma).
+  if(sectionsData[secId]&&sectionsData[secId].items&&sectionsData[secId].items[itemId]) db.ref(ruta).update(up);
+  const u=salidaFichaUrl(it), tit=`Salida ${String(numero).padStart(4,'0')} corte ${it.numero_corte||''} ${it.code||''}`;
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${utEsc(tit)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600&display=swap" rel="stylesheet">
+  <style>@page{size:A4;margin:12mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,sans-serif;color:#111;font-size:14px;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px}.bar button,.bar a{font:inherit;padding:9px 20px;border-radius:40px;border:1px solid #416096;background:#416096;color:#fff;cursor:pointer;text-decoration:none}.bar a{background:#fff;color:#416096}
+  .hoja{max-width:186mm;margin:0 auto 24px}.hoja+.hoja{break-before:page}.barra{background:#3F2A2F;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font-size:13px}
+  .cab{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.logo{font-family:Didot,'Bodoni 72','Playfair Display',Georgia,serif;font-size:30px;letter-spacing:.12em}.g{color:#555;font-size:13px}
+  .art{display:flex;gap:18px;margin-bottom:16px}.art img,.sin{width:150px;height:188px;object-fit:cover;border-radius:8px;flex:none;background:#eee}.sin{display:flex;align-items:center;justify-content:center;color:#777}
+  h1{font:600 20px Poppins,sans-serif}.art p{margin-top:8px}table{width:100%;border-collapse:collapse;text-align:center}td{padding:6px 4px;border-top:1px solid #ddd}td:first-child{text-align:left}tr{break-inside:avoid}.h td{background:#f3f3f3;font-weight:600}.t td{border-top:2px solid #777;font-weight:600}
+  .cks{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px}.obs{margin-top:16px;break-inside:avoid}.obs div{border-bottom:1px solid #aaa;height:24px}.fir{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px;break-inside:avoid}.fir div{border-top:1px solid #777;padding-top:5px;color:#555;font-size:13px}
+  @media print{.bar{display:none}.hoja{margin:0;max-width:none}}@media screen{.hoja{padding:0 10px}}</style></head><body>
+  <div class="bar"><button onclick="window.print()">Imprimir las 2 copias</button>${u?`<a href="${utEsc(u)}" target="_blank" rel="noopener">Abrir ficha</a>`:''}</div>
+  ${salidaHojaHtml(it,etapa,numero,'Copia By Nina',ts)}${salidaHojaHtml(it,etapa,numero,'Copia taller',ts)}
+  <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),400));<\/script></body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
+  logActivity('Imprimió la salida a taller',`N° ${numero} · corte ${it.numero_corte||''} ${it.code||''} → ${etapa?etapa.taller:it.taller_corte}`);
+}
 // Muestra / Ficha / Ninox se tildan directo en la fila de Pendiente retiro (antes había que abrir la tarjeta completa).
 function utChecklistRetiroHtml(f){
   const it=f.item;
@@ -6995,8 +7076,8 @@ function utChecklistRetiroHtml(f){
   const puede=utPuedeEditarTaller(it)||['ariel','stef','peque','emir','noelia'].includes(currentUser)||quienSoy()==='noelia';
   const ck=(campo,txt)=>{ const ok=!!it[campo];
     return `<button class="ut-ck${ok?' ok':''}" ${puede?`onclick="event.stopPropagation();toggleChecklistTaller('${f.secId}','${f.itemId}','${campo}')"`:'onclick="event.stopPropagation()" disabled'} title="${ok?'Hecho':'Falta'} — ${txt}">${ok?'✓':'○'} ${txt}</button>`; };
-  const html=`<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start">${ck('taller_muestra_entregada','Muestra')}${ck('taller_ficha_entregada','Ficha')}${ck('taller_ninox_salida','Ninox')}</div>`;
-  return {html,completo:!!(it.taller_muestra_entregada&&it.taller_ficha_entregada&&it.taller_ninox_salida)};
+  const html=`<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start">${ck('taller_muestra_entregada','Muestra')}${ck('taller_ficha_entregada','Ficha')}${ck(salidaCampo(it),it.sin_modulo_ninox?'Salida impresa':'Ninox')}${salidaBotonesHtml(f.secId,f.itemId,it)}</div>`;
+  return {html,completo:!!(it.taller_muestra_entregada&&it.taller_ficha_entregada&&it[salidaCampo(it)])};
 }
 function toggleUtFila(secId,itemId){
   const k=secId+'/'+itemId;
@@ -8625,7 +8706,8 @@ function buildItemBase(secId,itemId,item,sec,idx,total){
   const checklistPreTallerHtml=(secId==='sFIN'&&!item.retirado_taller&&!item.es_complemento)?`<div class="cortada-panel" style="margin:6px 0">
       <div class="cortada-row"><div class="c-check ${item.taller_muestra_entregada?'checked':''}" onclick="${canTocarChecklist?`toggleChecklistTaller('${secId}','${itemId}','taller_muestra_entregada')`:''}">${item.taller_muestra_entregada?'✓':''}</div><span class="c-label ${item.taller_muestra_entregada?'done':''}">Muestra entregada</span></div>
       <div class="cortada-row"><div class="c-check ${item.taller_ficha_entregada?'checked':''}" onclick="${canTocarChecklist?`toggleChecklistTaller('${secId}','${itemId}','taller_ficha_entregada')`:''}">${item.taller_ficha_entregada?'✓':''}</div><span class="c-label ${item.taller_ficha_entregada?'done':''}">Ficha entregada</span></div>
-      <div class="cortada-row"><div class="c-check ${item.taller_ninox_salida?'checked':''}" onclick="${canTocarChecklist?`toggleChecklistTaller('${secId}','${itemId}','taller_ninox_salida')`:''}">${item.taller_ninox_salida?'✓':''}</div><span class="c-label ${item.taller_ninox_salida?'done':''}">Salida en Ninox realizada</span></div>
+      <div class="cortada-row"><div class="c-check ${item[salidaCampo(item)]?'checked':''}" onclick="${canTocarChecklist?`toggleChecklistTaller('${secId}','${itemId}','${salidaCampo(item)}')`:''}">${item[salidaCampo(item)]?'✓':''}</div><span class="c-label ${item[salidaCampo(item)]?'done':''}">${item.sin_modulo_ninox?'Salida impresa':'Salida en Ninox realizada'}</span></div>
+      ${salidaBotonesHtml(secId,itemId,item)}
       ${(secId==='sLT'&&avios.length&&item.lleva_avios!==false)?`<div class="cortada-row"><div class="c-check ${aviosSinRecibir.length===0?'checked':''}" title="Se completa solo cuando todos los avíos figuren Recibido — no se puede tildar a mano">${aviosSinRecibir.length===0?'✓':''}</div><span class="c-label ${aviosSinRecibir.length===0?'done':''}">Avíos entregados${aviosSinRecibir.length?` — faltan: ${aviosSinRecibir.map(([,a])=>a.nombre).join(', ')}`:''}</span></div>`:''}
     </div>`:'';
   // Después de marcar cortado, Emir tiene que bajar el stock de la tela usada en el Excel a mano.
@@ -10314,6 +10396,7 @@ function marcarCorteRealizado(secId,itemId){
     const aviosCorte=resetAviosParaCorte(mItem.avios);
     const newItem={...mItem,
       fecha_corte:fechaFinal, fecha_corte_ts:Date.now(), cortado_por:currentUser, done:true,
+      sin_modulo_ninox:true, // 24/12/2026: desde ahora el corte vive solo en la app; en Ninox se carga el ingreso de lo contado
       capas:capasCongeladas,
       avios:aviosCorte,
       rollos:grupo.rollos||mItem.rollos||{},
@@ -14097,7 +14180,7 @@ function cmpCrear(secId,itemId){
   // copia los datos del artículo, sin nada de la etapa ni de cantidades del corte base
   // Lo de la tizada del complemento nunca es igual a la del corte base: ficha, curva, ancho, peso,
   // largo de capa, control de piezas, tela y proveedor quedan vacíos para que Peque los complete.
-  const NO=/^(rollos|grilla|orden|fecha|tiza|encimado|taller_(ficha|muestra|ninox)|retirad|capas|liquid|cortad|unidades|pasos|ajust|pago|entreg|recib|mov|complementos|sin_complemento|aprobado|control_|en_ninox|avios|estampa|ficha|curva|ancho|peso|largo|consumo|molde|tela|proveedor|precio|costo|cargado_ninox|ninox|stock|bajado)/i;
+  const NO=/^(rollos|grilla|orden|fecha|tiza|encimado|taller_(ficha|muestra|ninox|salida)|salida_|sin_modulo_ninox|retirad|capas|liquid|cortad|unidades|pasos|ajust|pago|entreg|recib|mov|complementos|sin_complemento|aprobado|control_|en_ninox|avios|estampa|ficha|curva|ancho|peso|largo|consumo|molde|tela|proveedor|precio|costo|cargado_ninox|ninox|stock|bajado)/i;
   const nuevo={};
   Object.entries(item).forEach(([k,v])=>{ if(!NO.test(k)) nuevo[k]=v; });
   Object.assign(nuevo,{
@@ -14518,8 +14601,8 @@ function fichaCorteResumenHtml(secId,itemId,item,sec,completa){
       else if(utPuedeEditarTaller(item)) acciones=btnP('→ Pendiente retiro',`sacarATaller('${secId}','${itemId}',{auto:true})`);
     }
     else if(secId==='sFIN'&&!item.retirado_taller){
-      const ck=[['taller_muestra_entregada','Muestra'],['taller_ficha_entregada','Ficha'],['taller_ninox_salida','Ninox']];
-      if(utPuedeEditarTaller(item)) acciones=ck.map(([c,l])=>`<button class="btn-sm" style="border-radius:40px;padding:5px 10px;${item[c]?'background:#eaf3de;color:#27500a;border-color:#27500a':''}" onclick="event.stopPropagation();toggleChecklistTaller('${secId}','${itemId}','${c}')">${item[c]?'✓ ':''}${l}</button>`).join('')+(ck.every(([c])=>item[c])?btnP(`✓ ${e(item.taller_corte||'El taller')} lo retiró`,`confirmarRetiroTaller('${secId}','${itemId}')`):'');
+      const ck=[['taller_muestra_entregada','Muestra'],['taller_ficha_entregada','Ficha'],[salidaCampo(item),item.sin_modulo_ninox?'Salida impresa':'Ninox']];
+      if(utPuedeEditarTaller(item)) acciones=ck.map(([c,l])=>`<button class="btn-sm" style="border-radius:40px;padding:5px 10px;${item[c]?'background:#eaf3de;color:#27500a;border-color:#27500a':''}" onclick="event.stopPropagation();toggleChecklistTaller('${secId}','${itemId}','${c}')">${item[c]?'✓ ':''}${l}</button>`).join('')+(ck.every(([c])=>item[c])?btnP(`✓ ${e(item.taller_corte||'El taller')} lo retiró`,`confirmarRetiroTaller('${secId}','${itemId}')`):'')+salidaBotonesHtml(secId,itemId,item);
     }
     else if((secId==='sFIN'||secId==='s6')&&puedeCargarEntregaTaller(item)) acciones=btnP('📦 Marcar entrega del taller',`marcarEntregadoCorte('${secId}','${itemId}')`);
   }

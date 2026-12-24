@@ -20116,14 +20116,14 @@ function logiCerrarDividido(itemId,como){
 }
 function logiTransferenciaHecha(itemId){
   if(!['emir','ariel'].includes(quienSoy())){ showToast('La transferencia la marca Emir'); return; }
-  if(logiIngFalta(logiItemsData[itemId])){ showToast('Primero ingresá la mercadería en Ninox y marcala en "Para ingresar en Ninox"'); return; }
+  if(logiIngFalta(logiItemsData[itemId])){ showToast('Todavía falta el ingreso en Ninox de este corte (lo hace Ariel o Noe)'); return; }
   if(!confirm('¿Ya hiciste la transferencia en Ninox? El corte pasa a Finalizado y te queda arriba en "Preparar transferencia" para separarla y marcar lo recibido.')) return;
   logiCerrarDividido(itemId,'ninox');
 }
 // ===== Para ingresar en Ninox (24/12/2026, mockup aprobado por Ariel) =====
 // Los cortes que no pasan por el módulo Fábrica de Ninox entran al stock con UN ingreso de lo contado al
 // depósito Fabrica. Aparecen recién en la última entrega (la que se divide) y se van al marcarlos.
-function logiIngPuede(){ return ['ariel','emir','noelia'].includes(quienSoy()); }
+function logiIngPuede(){ return ['ariel','noelia'].includes(quienSoy()); } // Ariel (con Claude); Noelia de respaldo. Emir no (Ariel 24/12)
 function logiIngEsNuevo(it){
   const k=corteKeyFrom(it.numero_corte); if(!k) return false;
   if(costeosData&&costeosData[k]&&costeosData[k].sin_modulo_ninox) return true;

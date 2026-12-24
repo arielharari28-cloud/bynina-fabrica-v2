@@ -1147,6 +1147,7 @@
     </div>
     <div id="tab-logistica" class="hidden">
       <div id="logi-board-screen">
+        <div id="logi-ingresos-ninox"></div>
         <div id="logi-transferencias"></div>
         <div id="logi-acciones" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
           <button class="btn-sm logi-btn-ingreso" id="logi-btn-nueva-entrega" onclick="logiAbrirNuevaEntregaCorte()">📦 Nueva entrega (desde taller)</button>
@@ -7015,14 +7016,20 @@ function salidaHojaHtml(it,etapa,numero,copia,ts){
   const avs=Object.values(it.avios||{}).filter(a=>a&&a.nombre);
   const cmps=Object.values(it.complementos||{}).filter(c=>c&&c.numero);
   const taller=etapa?etapa.taller:it.taller_corte, trabajo=etapa?etapaLabel(etapa).replace(/^\S+\s/,''):'Confección';
-  const fe=!etapa&&it.fecha_estimada_entrega_taller?it.fecha_estimada_entrega_taller.split('-').reverse().join('/'):'____ / ____ / ______';
+  // Precio pactado y fecha aproximada (24/12/2026, pedido de Ariel). Fecha: la que prometió el taller; si no
+  // hay, los días hábiles de su categoría desde el retiro (o desde la salida). En plancha/estampado va a mano.
+  const pu=parseFloat(etapa?etapa.precio:it.precio_taller)||0, plata=x=>'$'+x.toLocaleString('es-AR',{maximumFractionDigits:2});
+  let feTs=null;
+  if(!etapa){ const ef=entregaEfectivaTaller(it), dd=diasTallerDeItem(it); feTs=ef?new Date(ef.fecha+'T12:00:00').getTime():dd?sumarDiasHabiles(ts,dd):null; }
+  const fe=feTs?new Date(feTs).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'}):'____ / ____ / ______', feDia=feTs?new Date(feTs).toLocaleDateString('es-AR',{weekday:'long'}):'';
   const foto=it.foto?utMandarMini(it.foto).replace('w_180,h_225','w_400,h_500'):'';
   const cks=['Muestra','Ficha',...avs.map(a=>`${a.nombre}${a.recibido?'':' (pendiente)'}`),...cmps.map(c=>`${c.que||'Complemento'} ${c.numero}`)];
   return `<section class="hoja"><div class="barra"><span>Salida a taller</span><span>${numero?'N° '+String(numero).padStart(4,'0')+' · ':''}${d2(d.getDate())}/${d2(d.getMonth()+1)}/${d.getFullYear()}</span></div>
   <div class="cab"><div class="logo">NINA</div><div class="g">${copia}</div></div>
   <div class="art">${foto?`<img src="${e(foto)}">`:'<div class="sin">sin foto</div>'}<div>
     <h1>${e(it.name||it.code||'')}</h1><div class="g">Corte ${e(it.numero_corte||'—')} · Código ${e(it.code||'—')}</div>
-    <p><span class="g">Taller</span><br><b>${e(taller||'')}</b></p><p><span class="g">Trabajo</span><br>${e(trabajo)}</p><p><span class="g">Fecha de entrega</span><br>${e(fe)}</p></div></div>
+    <p><span class="g">Taller</span><br><b>${e(taller||'')}</b></p><p><span class="g">Trabajo</span><br>${e(trabajo)}</p></div></div>
+  <div class="dat"><div><span class="g">Precio por prenda</span><b>${pu?plata(pu):'A definir'}</b><span class="g">${pu?`${n()} prendas = ${plata(pu*n())}`:'&nbsp;'}</span></div><div><span class="g">Entrega aproximada</span><b>${e(fe)}</b><span class="g">${e(feDia)||'&nbsp;'}</span></div></div>
   <table><tr class="h"><td>Color</td>${talles.map(t=>`<td>${e(t)}</td>`).join('')}<td>Total</td></tr>
   ${colores.map(c=>`<tr><td>${e(c)}</td>${talles.map(t=>`<td>${n(c,t)||'—'}</td>`).join('')}<td><b>${n(c)}</b></td></tr>`).join('')}
   <tr class="t"><td>Total</td>${talles.map(t=>`<td>${n(null,t)}</td>`).join('')}<td>${n()}</td></tr></table>
@@ -7060,6 +7067,7 @@ async function imprimirSalidaTaller(secId,itemId,etapaId){
   .hoja{max-width:186mm;margin:0 auto 24px}.hoja+.hoja{break-before:page}.barra{background:#3F2A2F;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font-size:13px}
   .cab{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.logo{font-family:Didot,'Bodoni 72','Playfair Display',Georgia,serif;font-size:30px;letter-spacing:.12em}.g{color:#555;font-size:13px}
   .art{display:flex;gap:18px;margin-bottom:16px}.art img,.sin{width:150px;height:188px;object-fit:cover;border-radius:8px;flex:none;background:#eee}.sin{display:flex;align-items:center;justify-content:center;color:#777}
+  .dat{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}.dat>div{border:1px solid #416096;border-radius:8px;padding:9px 12px}.dat b{display:block;font-size:18px;font-weight:600}
   h1{font:600 20px Poppins,sans-serif}.art p{margin-top:8px}table{width:100%;border-collapse:collapse;text-align:center}td{padding:6px 4px;border-top:1px solid #ddd}td:first-child{text-align:left}tr{break-inside:avoid}.h td{background:#f3f3f3;font-weight:600}.t td{border-top:2px solid #777;font-weight:600}
   .cks{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px}.obs{margin-top:16px;break-inside:avoid}.obs div{border-bottom:1px solid #aaa;height:24px}.fir{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px;break-inside:avoid}.fir div{border-top:1px solid #777;padding-top:5px;color:#555;font-size:13px}
   @media print{.bar{display:none}.hoja{margin:0;max-width:none}}@media screen{.hoja{padding:0 10px}}</style></head><body>
@@ -10454,6 +10462,7 @@ function marcarCorteRealizado(secId,itemId){
       telas_extra:Object.assign({},existente.telas_extra||{},...miembros.map(([,m])=>m.telas_extra||{})),
       avios:costeoAvios,
       precio_kg:existente.precio_kg||'',
+      sin_modulo_ninox:true, // ver logiIngFalta: se ingresa a Ninox lo contado, sin pasar por su módulo Fábrica
       notas:existente.notas||''
     };
   }
@@ -20107,10 +20116,63 @@ function logiCerrarDividido(itemId,como){
 }
 function logiTransferenciaHecha(itemId){
   if(!['emir','ariel'].includes(quienSoy())){ showToast('La transferencia la marca Emir'); return; }
+  if(logiIngFalta(logiItemsData[itemId])){ showToast('Primero ingresá la mercadería en Ninox y marcala en "Para ingresar en Ninox"'); return; }
   if(!confirm('¿Ya hiciste la transferencia en Ninox? El corte pasa a Finalizado y te queda arriba en "Preparar transferencia" para separarla y marcar lo recibido.')) return;
   logiCerrarDividido(itemId,'ninox');
 }
+// ===== Para ingresar en Ninox (24/12/2026, mockup aprobado por Ariel) =====
+// Los cortes que no pasan por el módulo Fábrica de Ninox entran al stock con UN ingreso de lo contado al
+// depósito Fabrica. Aparecen recién en la última entrega (la que se divide) y se van al marcarlos.
+function logiIngPuede(){ return ['ariel','emir','noelia'].includes(quienSoy()); }
+function logiIngEsNuevo(it){
+  const k=corteKeyFrom(it.numero_corte); if(!k) return false;
+  if(costeosData&&costeosData[k]&&costeosData[k].sin_modulo_ninox) return true;
+  return Object.values(sectionsData||{}).some(sec=>Object.values((sec&&sec.items)||{}).some(x=>x&&x.sin_modulo_ninox&&!x.es_complemento&&corteKeyFrom(x.numero_corte)===k));
+}
+function logiIngFalta(it){
+  if(!it||it.cargado_ninox||it.origen==='proveedor'||it.sigue_a_estampado||it.solo_cliente||!['pendiente_dividir','cerrado'].includes(it.estado)) return false;
+  return !logiEsMinisur(it)&&logiIngEsNuevo(it)&&logiDivCeldas(it).colores.length>0;
+}
+// Nombre del color en Ninox: la equivalencia del Dashboard o, si no hay, el mismo nombre si existe en el
+// stock de Ninox. Si no aparece en ninguno, null: se muestra para revisar, no se inventa.
+function logiIngColor(c){
+  if(!divVentas) return null;
+  const a=divVentas.alias[(divN(c)||'_').replace(/[.#$\/\[\]]/g,'_')];
+  if(a&&a.ninox) return a.ninox;
+  if(!divVentas.colNinox){ const m=new Map(); Object.values(divVentas.stock.items||[]).forEach(i=>((i&&i.v)||[]).forEach(v=>{ const n=v&&divN(v[0]); if(n&&!m.has(n)) m.set(n,v[0]); })); divVentas.colNinox=m; }
+  return divVentas.colNinox.get(divN(c))||null;
+}
+function logiIngTabla(it){
+  const e=utEsc, cel=logiDivCeldas(it), v=(c,t)=>cel.m[logiDivKey(c,t)]||0, sum=(cs,ts)=>cs.reduce((s,c)=>s+ts.reduce((x,t)=>x+v(c,t),0),0);
+  return `<table class="ing-t"><tr class="h"><td>Color en Ninox</td>${cel.talles.map(t=>`<td>${e(t)}</td>`).join('')}<td>Total</td></tr>
+  ${cel.colores.map(c=>{ const nx=logiIngColor(c); return `<tr><td>${nx?`${e(nx)}${divN(nx)!==divN(c)?`<br><small>tela: ${e(c)}</small>`:''}`:`<span class="rev">Revisar color</span><br><small>tela: ${e(c)}</small>`}</td>${cel.talles.map(t=>`<td>${v(c,t)||'—'}</td>`).join('')}<td><b>${sum([c],cel.talles)}</b></td></tr>`; }).join('')}
+  <tr class="t"><td>Total</td>${cel.talles.map(t=>`<td>${sum(cel.colores,[t])}</td>`).join('')}<td>${sum(cel.colores,cel.talles)}</td></tr></table>`;
+}
+const ING_CSS='.ing-t{width:100%;border-collapse:collapse;text-align:center;font-size:13px}.ing-t td{padding:5px 4px;border-top:1px solid #e5e5e5}.ing-t td:first-child{text-align:left}.ing-t .h td{background:#f3f3f3;font-weight:600}.ing-t .t td{border-top:1.5px solid #888;font-weight:600}.ing-t small{color:#666}.ing-t .rev{background:#9B5C6B;color:#fff;border-radius:40px;padding:1px 8px;font-size:12px}';
+function logiRenderIngresosNinox(){
+  const el=document.getElementById('logi-ingresos-ninox'); if(!el) return;
+  const lista=logiIngPuede()?Object.entries(logiItemsData||{}).filter(([,it])=>logiIngFalta(it)):[];
+  if(!lista.length){ el.innerHTML=''; return; }
+  if(!divVentas){ divCargarVentas(); el.innerHTML=`<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff;font-size:13px">Para ingresar en Ninox (${lista.length}): cargando los colores…</div>`; return; }
+  const e=utEsc, b='border-radius:40px;padding:7px 16px;font-size:13px;border:1px solid #416096;cursor:pointer';
+  el.innerHTML=`<style>${ING_CSS}</style><div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff">
+    <div style="font-weight:700;font-size:14px">Para ingresar en Ninox (${lista.length}) <span style="font-weight:400;color:var(--text2);font-size:13px">· Stock → Nuevo ingreso, depósito Fabrica</span></div>
+    ${lista.map(([id,it])=>`<div style="border-top:1px solid var(--border);padding:10px 0;margin-top:8px"><div style="font-weight:700">${e(it.code||'')} ${e(it.name||'')}</div><div style="font-size:12px;color:var(--text2);margin-bottom:6px">Corte ${e(it.numero_corte||'')}${it.taller?' · '+e(it.taller):''}</div>
+      <div style="overflow-x:auto">${logiIngTabla(it)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button style="${b};background:#416096;color:#fff" onclick="logiIngMarcar('${id}')">✓ Ingresado en Ninox</button><button style="${b};background:#fff;color:#416096" onclick="logiIngImprimir('${id}')">🖨 Imprimir</button></div></div>`).join('')}</div>`;
+}
+function logiIngMarcar(id){
+  const it=logiItemsData[id]; if(!logiIngPuede()||!logiIngFalta(it)) return;
+  const tot=Object.values(logiDivCeldas(it).m).reduce((s,x)=>s+x,0);
+  if(!confirm(`¿Ya ingresaste en Ninox las ${tot} prendas de ${it.code||it.name||''} (corte ${it.numero_corte}) en el depósito Fabrica?`)) return;
+  logiToggleCargadoNinox(id,true);
+}
+function logiIngImprimir(id){
+  const it=logiItemsData[id]; if(!it) return;
+  const e=utEsc, w=window.open('','_blank'); if(!w){ showToast('El navegador bloqueó la ventana — permití ventanas emergentes'); return; }
+  w.document.open(); w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(`Ingreso Ninox corte ${it.numero_corte||''} ${it.code||''}`)}</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Inter,Arial,sans-serif;color:#111;padding:10px}.b{background:#3F2A2F;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font-size:13px}h1{font-size:20px;margin-top:14px}p{color:#555;font-size:13px;margin:4px 0 12px}${ING_CSS}button{border:0;border-radius:40px;background:#416096;color:#fff;padding:9px 20px;margin-bottom:12px}@media print{button{display:none}body{padding:0}}</style></head><body><button onclick="window.print()">Imprimir</button><div class="b"><span>Para ingresar en Ninox</span><span>Depósito Fabrica · ${new Date().toLocaleDateString('es-AR')}</span></div><h1>${e(it.code||'')} · ${e(it.name||'')}</h1><p>Corte ${e(it.numero_corte||'')}${it.taller?' · '+e(it.taller):''}</p>${logiIngTabla(it)}<p style="margin-top:14px">Después de ingresarlo, marcalo en la app (Logística). El papel no marca nada.</p><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));<\/script></body></html>`); w.document.close();
+}
 function logiRenderTransferencias(){
+  try{ logiRenderIngresosNinox(); }catch(err){ console.error('ingresos ninox',err); }
   const el=document.getElementById('logi-transferencias'); if(!el) return;
   const yo=quienSoy();
   if(!['emir','ariel'].includes(yo)){ el.innerHTML=''; return; }
@@ -20300,7 +20362,8 @@ function logiToggleCostoSacado(itemId,checked){
 function logiToggleCargadoNinox(itemId,checked){
   const updates={};
   updates[`fabrica_v5/logistica/items/${itemId}/cargado_ninox`]=!!checked;
-  updates[`fabrica_v5/logistica/items/${itemId}/cargado_ninox_por`]=checked?currentUser:null;
+  updates[`fabrica_v5/logistica/items/${itemId}/cargado_ninox_por`]=checked?quienSoy():null;
+  updates[`fabrica_v5/logistica/items/${itemId}/cargado_ninox_fecha`]=checked?Date.now():null;
   db.ref().update(updates);
   logActivity(checked?'Marcó cargado a Ninox':'Desmarcó cargado a Ninox',logiItemsData[itemId]?.code||itemId);
 }
